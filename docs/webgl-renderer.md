@@ -148,3 +148,6 @@ Both fields retain their own source pointers and stride; the GPU decodes the
 combined snapshot directly. Four additional standalone Canvas/GPU pairs check
 396,064 independent pixels. This is separate from raw single-field decoding and
 does not claim live field timing or CPU fallback.
+
+Planned AGA work is tracked in the [AGA rendering roadmap](aga-rendering-plan.md),
+covering indexed RGB24, HAM8, copper/fetch rules, sprites and backend validation.

@@ -135,3 +135,6 @@ line doubling, empty fields, VM arrays and malformed dimensions. Empty fields
 have no zero-height PNG; they are checked through full-output composition.
 This establishes image/field semantics, not live PAL/NTSC field pacing, Copper
 LACE arbitration, a browser interlace host or automatic AMOS screen updates.
+
+Planned AGA work is tracked in the [AGA rendering roadmap](aga-rendering-plan.md),
+covering indexed RGB24, HAM8, copper/fetch rules, sprites and backend validation.

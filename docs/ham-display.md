@@ -53,3 +53,6 @@ These are synthetic references, not AMOS/emulator captures. HAM8, mid-line
 palette/mode events, arbitrary DMA/border latch behavior, live interlace timing
 remain open. Fetch prefixes outside the display window are not
 replayed as HAM history; that boundary still needs hardware/reference evidence.
+
+Planned AGA work is tracked in the [AGA rendering roadmap](aga-rendering-plan.md),
+covering indexed RGB24, HAM8, copper/fetch rules, sprites and backend validation.
