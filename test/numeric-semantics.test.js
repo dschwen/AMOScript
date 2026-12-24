@@ -119,3 +119,19 @@ test('types: string/numeric mixing and wrong assignment types are compile errors
   ];
   for (const data of inputs) assert.throws(() => new Transpiler(data), /mismatch|mix|Wrong argument type/);
 });
+
+test('numbers: nested signs and binary operators require only linear type checks', () => {
+  const Lowerer = require('../lib/Lowerer');
+  const count = 17;
+  const data = binary([[v('a'), t('='), Array(count).fill(t('-')), n(7),
+    Array.from({ length: count }, () => [t('+'), n(1)])]]);
+  const result = execute(data);
+  assert.strictEqual(result.program.state.variables.int_a, count - 7);
+  let checks = 0;
+  class CountingLowerer extends Lowerer {
+    type(node) { checks++; return super.type(node); }
+  }
+  new CountingLowerer().lower(result.transpiler.ast);
+  assert.ok(checks < count * 20, `Unexpected repeated type checks: ${checks}`);
+  assert.throws(() => new Transpiler(binary([[t('Print'), t('-'), text('x')]])), /Numeric unary operator applied to string at line 1/);
+});

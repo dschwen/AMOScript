@@ -36,3 +36,43 @@ test('Shared runtime: compiler CLI emits an independently executable module and 
   assert(fs.existsSync(path.join(temp,'libamoscript.js')));
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 });
+
+test('Linked modules: one runtime serves isolated entry and Run factories with the same options', () => {
+  const wait = binary([[t('Wait Key')]]);
+  const extension = binary([[t('Print'), w(0x4e), [8, 0], w(0x02f0), t('('), text('dir/file'), t(')')], [t('Wait Key')]]);
+  const compiler = new T(wait, { extensions: { 8: 'amcaf-1.50beta4' } });
+  const targets = new Map([['__proto__', wait], ['<next>', extension]]);
+  for (const runtime of ['full', 'shared']) {
+    const source = compiler.toLinkedModule(targets, { runtime, optimize: true, debug: false });
+    assert.strictEqual((source.match(/function createProgram\(/g) || []).length, runtime === 'full' ? 1 : 0);
+    assert(!source.includes('state.location = {"line":'));
+    const { create, linked } = moduleValue(source, runtime === 'shared' ? moduleValue(T.runtimeSource()) : null);
+    assert(Object.hasOwn(linked, '__proto__'));
+    const logs = [];
+    const programs = [create(), linked.__proto__(), linked['<next>']({ print: value => logs.push(value) })];
+    try {
+      for (const program of programs) {
+        program.tick(100);
+        assert.strictEqual(program.state.waiting, 'key');
+        assert(program.compilation.optimization);
+        program.reserveWork(1, 4);
+      }
+      const address = programs[0].bankStart(1);
+      programs[0].poke(address, 42);
+      assert.deepStrictEqual(programs.map(p => p.peek(p.bankStart(1))), [42, 0, 0]);
+      assert.deepStrictEqual(logs, ['file']);
+    } finally {
+      for (const program of programs) program.stop();
+    }
+  }
+});
+
+test('Full pages: linked programs add only game code and preserve normalized name checks', () => {
+  const { source, programs } = require('./helpers/sharedRuntimeFixture')();
+  const single = buildGameBundle(source);
+  const bundle = buildGameBundle(source, { programs });
+  assert.deepStrictEqual(bundle.files, {});
+  assert.strictEqual(bundle.html.match(/function createProgram\(/g).length, 1);
+  assert(bundle.html.length < single.html.length + 10000);
+  assert.throws(() => buildGameBundle(source, { programs: { ...programs, 'NEXT.AMOS': programs['next.amos'] } }), /Duplicate linked/);
+});

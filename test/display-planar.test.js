@@ -220,3 +220,57 @@ test('physical bridge: standalone factories export text/images and buffered Bobs
     assert.strictEqual(model.validateSnapshot(snapshot), snapshot);
   }
 });
+
+test('physical bridge: grouped packing matches a scalar oracle for every depth, lane and word tail', () => {
+  const display = createDisplay({ snapshotChipBytes: 524288 });
+  for (let depth = 1; depth <= 6; depth++) {
+    const colours = 1 << depth;
+    for (const width of [7, 8, 9, 15, 16, 17, 23, 24, 31, 32, 33]) {
+      const height = 4, stride = Math.ceil(width / 16) * 2;
+      const { physicalPixels } = display.open(0, width, height, colours, 0);
+      const expected = new Uint8Array(stride * height * depth);
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const index = (x * 13 + y * 19 + (x >> 1)) % colours;
+        physicalPixels[y * width + x] = index;
+        for (let plane = 0; plane < depth; plane++) if (index & (1 << plane)) {
+          expected[(plane * height + y) * stride + (x >> 3)] |= 0x80 >> (x & 7);
+        }
+      }
+      const first = display.snapshotPlayfield(), at = first.frame.lineRegs[0];
+      assert.deepStrictEqual(first.chip.slice(at, at + expected.length), expected);
+      physicalPixels.fill(0);
+      for (let lane = 0; lane < Math.min(width, 8); lane++) {
+        physicalPixels[lane] = colours;
+        assert.throws(() => display.snapshotPlayfield(), /Invalid indexed pixel/);
+        physicalPixels[lane] = 0;
+      }
+      assert.deepStrictEqual(display.snapshotPlayfield().chip.slice(at, at + expected.length), new Uint8Array(expected.length));
+      assert.deepStrictEqual(first.chip.slice(at, at + expected.length), expected);
+    }
+  }
+});
+
+test('planar reference: partial samples, row palettes and sprite priority agree with individual pixel traces', () => {
+  const chip = new Uint8Array(524288);
+  for (let at = 0; at < 48; at++) chip[at] = (at * 37 + 123) & 255;
+  for (const samples of [2, 4]) for (const mode of [{}, { dualPlayfield: true }, { ham: true }, { hires: true }]) {
+    const depth = mode.hires ? 4 : 6;
+    const frame = screenFrame({ ...mode, depth, height: 2, pointers: Array.from({ length: depth }, (_, i) => i * 8),
+      palette: Array.from({ length: 32 }, (_, i) => (0x125 * i + 0xabc) & 0xfff) });
+    frame.chipset = 'ECS'; frame.samplesPerLowresPixel = samples;
+    frame.linePal[1024] ^= 255;
+    for (let y = 0; y < 2; y++) {
+      const row = y * 32;
+      frame.lineRegs[row + 13] = y ? 3 : 0xffffffff;
+      frame.lineRegs[row + 14] = frame.outputWidth - 3;
+      frame.lineRegs[row + 9] = 0x21;
+      frame.lineSprites.set([1, 0xaaaa, 0xff00, 0x80000000], row);
+    }
+    const rgba = reference.render(chip, frame);
+    for (let i = 0; i < rgba.length; i += 4) {
+      const pixel = reference.explainPixel(chip, frame, (i / 4) % frame.outputWidth, Math.floor(i / 4 / frame.outputWidth));
+      assert.strictEqual('#' + Buffer.from(rgba.subarray(i, i + 3)).toString('hex'), pixel.final);
+      assert.strictEqual(rgba[i + 3], 255);
+    }
+  }
+});

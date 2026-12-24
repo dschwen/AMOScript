@@ -39,7 +39,9 @@ be assigned explicitly.
 
 All linked `Run` targets use that same library. Factories still create independent
 VM state, variables, bank allocations, display ownership and audio sessions.
-Full mode preserves the existing complete runtime emission for each program.
+Full HTML pages embed one copy of the runtime for the entry and all linked
+programs. The standalone JavaScript CLI continues to emit a complete module
+per invocation. See the [design review and measurements](design-review.md).
 
 Shared mode reduces per-game duplication and allows browser caching across games.
 For one small game, the total library-plus-HTML size can exceed a full bundle,
@@ -73,6 +75,12 @@ exportHTML('game.html', bundle.html, bundle.files);
 the library; use `buildGameBundle()` to obtain both outputs. `buildProject()` also
 returns `html`, `files` and `stats`. Existing two-argument `exportHTML()` calls
 remain valid for bundled pages.
+
+For a linked build, `compiler.toLinkedModule(targets, options)` accepts a Map
+from program names to AMOS source bytes. Its module exports `{ create, linked }`.
+Call `create(options)` for the entry and `linked[name](options)` for a target.
+The page builder normalizes target names before compilation. The low-level
+method preserves supplied names and uses the entry compiler’s extension slots.
 
 The lower-level `Transpiler.toModule({runtime:'shared'})` emits a program requiring
 `./libamoscript.js` in Node or `globalThis.AMOS_RUNTIME` in the browser.

@@ -1,12 +1,10 @@
 # Planar display bridge and basic reference renderer
 
-P1 now has CPU chip storage, a basic bitplane reference renderer, a physical-screen
-exporter and a bounded normal-mode ILBM loader. This is the first implementation
-step in [the display architecture](display-architecture.md). The
-[bounded copper/stack path](copper-display.md) is now implemented separately;
-sprite contention/computed allocation, remaining advanced modes and GPU rendering
-remain open. Indexed screen
-arrays still own AMOS drawing state.
+Indexed screen arrays own AMOS drawing state. A planar mirror exports the
+physical buffer to the CPU reference and [WebGL2 renderer](webgl-renderer.md).
+The [copper path](copper-display.md) schedules screen stacks, palettes and
+sprites. For measurements of packing, CPU rendering and Canvas scaling see
+the [design review](design-review.md).
 
 ## Physical-screen export
 
@@ -21,7 +19,8 @@ Both methods accept an optional screen number without selecting that screen.
 `snapshotPlayfield` returns ABI v1 `{ chip, frame }`; `renderPlayfield` exports a
 snapshot and runs the basic CPU reference. Neither advances instructions, waits,
 objects, fields or clocks. The helpers are embedded in generated modules and
-need no imports, DOM, Canvas or GPU. The current Canvas host keeps using `rgba()`.
+need no imports, DOM, Canvas or GPU. The Canvas host uses
+`rgba()` for plain screens and the copper snapshot for windowed displays.
 
 The export contains the **physical playfield only**. Bobs/static pastes/text are
 already pixels there, so they are included. Hardware sprites are a separate
@@ -68,8 +67,8 @@ revision independently. Queries do not consume state. Revision -1, lost contexts
 and expired history require full upload. The default history retains 128 write
 operations; rows from overlapping/adjacent writes merge in query results. This
 module does not implement an Amiga operating-system allocator or chip/fast bank
-addresses. The bridge's copied snapshots currently use full transfer boundaries;
-connecting their lifetime/revisions to GPU upload caches belongs to D4.
+addresses. WebGL compares its owned snapshot copies in 32-bit units to
+identify changed rows independently of the internal chip-write history.
 
 The [reference renderer](../lib/display/reference/render.js) exposes:
 

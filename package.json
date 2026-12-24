@@ -22,6 +22,7 @@
     "desktop:dist": "npm --prefix desktop run dist",
     "build:project": "node tools/build_project.js",
     "test:desktop": "node test/desktop-smoke.js",
+    "benchmark:display": "node tools/benchmark_display.js",
     "benchmark:size": "node tools/benchmark_size.js",
     "build:amcaf": "node tools/build_amcaf_examples.js"
   },

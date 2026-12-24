@@ -1173,6 +1173,38 @@
     }
     if (!records.size && copperAllocation) { memory.free(copperAllocation); copperAllocation = null; }
   }
+  // Gather one bit from each byte into a nibble, leftmost pixel first.
+  // Masking leaves four disjoint contributions to the top byte (8,4,2,1).
+  function nibble(pixels, plane) {
+    return Math.imul((pixels >>> plane) & 0x01010101, 0x08040201) >>> 24;
+  }
+  function pack(target, packed, rowBytes, depth) {
+    // Hosts may change indexed bytes without a display revision. Read them all
+    // on each snapshot, packing eight pixels per plane byte without branching
+    // on individual bits. Assemble explicitly to avoid host byte-order assumptions.
+    const { physicalPixels: pixels, width, height, colours } = target;
+    const planeBytes = rowBytes * height, invalid = (256 - colours) * 0x01010101;
+    packed.fill(0);
+    for (let y = 0; y < height; y++) {
+      let x = 0, at = y * width, dest = y * rowBytes;
+      for (; x + 8 <= width; x += 8, at += 8, dest++) {
+        const left = pixels[at] | pixels[at + 1] << 8 | pixels[at + 2] << 16 | pixels[at + 3] << 24;
+        const right = pixels[at + 4] | pixels[at + 5] << 8 | pixels[at + 6] << 16 | pixels[at + 7] << 24;
+        if ((left | right) & invalid) throw new Error('Invalid indexed pixel in physical screen');
+        for (let plane = 0; plane < depth; plane++) {
+          packed[dest + plane * planeBytes] = (nibble(left, plane) << 4) | nibble(right, plane);
+        }
+      }
+      // The final partial byte and any word padding must stay zero on the right.
+      for (; x < width; x++, at++) {
+        const index = pixels[at];
+        if (index >= colours) throw new Error('Invalid indexed pixel in physical screen');
+        for (let plane = 0; plane < depth; plane++) {
+          packed[dest + plane * planeBytes] |= ((index >> plane) & 1) << (7 - (x & 7));
+        }
+      }
+    }
+  }
   function prepare(target) {
     prune();
     if (!ArrayBuffer.isView(target.physicalPixels) ||
@@ -1187,18 +1219,8 @@
       record = { allocation, packed: new Uint8Array(allocation.length) };
       buffers.set(target.physicalPixels, record);
     }
-    // Repack exposed indexed arrays in full, including unannounced host writes.
-    // Padding is always zero. writeBytes compares bytes and tracks only changes.
-    const packed = record.packed;
-    packed.fill(0);
-    for (let y = 0; y < target.height; y++) for (let x = 0; x < target.width; x++) {
-      const index = target.physicalPixels[y * target.width + x];
-      if (index >= target.colours) throw new Error('Invalid indexed pixel in physical screen');
-      for (let plane = 0; plane < depth; plane++) if (index & (1 << plane)) {
-        packed[plane * rowBytes * target.height + y * rowBytes + (x >> 3)] |= 0x80 >> (x & 7);
-      }
-    }
-    memory.writeBytes(record.allocation.address, packed);
+    pack(target, record.packed, rowBytes, depth);
+    memory.writeBytes(record.allocation.address, record.packed);
     const pointers = Array.from({ length: depth }, (_, plane) => record.allocation.address + plane * rowBytes * target.height);
     return { width: target.width, height: target.height, depth, pointers, rowBytes,
       palette: target.palette, hires: !!(target.mode & 0x8000), lace: !!(target.mode & 4), ham: target.ham, x: target.hardwareX, y: target.hardwareY,
@@ -1495,34 +1517,56 @@
       halfbrite = !!(index & 32); index &= 31; mode = 'EHB';
     }
     const word = paletteWord(frame, line, index);
-    const rgba = colorModel.rgbaWord(halfbrite ? colorModel.halfbriteWord(word) : word);
-    return { index, rgba, mode, halfbrite, playfields };
+    return { index, word: halfbrite ? colorModel.halfbriteWord(word) : word, mode, halfbrite, playfields };
+  }
+  // Convert RGB12 once per colour. Reading and writing words through views
+  // with the same byte order keeps the public output RGBA on every host.
+  let rgb12;
+  function colourTable() {
+    if (!rgb12) {
+      const bytes = new Uint8Array(4096 * 4);
+      for (let word = 0; word < 4096; word++) bytes.set(colorModel.rgbaWord(word), word * 4);
+      rgb12 = new Uint32Array(bytes.buffer);
+    }
+    return rgb12;
   }
   function render(chip, frame) {
     prepare(chip, frame);
-    const out = new Uint8ClampedArray(frame.outputWidth * frame.lines * 4);
+    const colours = colourTable(), indices = new Uint32Array(64);
+    const pixels = new Uint32Array(frame.outputWidth * frame.lines);
     for (let line = 0; line < frame.lines; line++) {
-      if (frame.lineRegs[line * 32 + 8] & 0x800) {
-        const border = colorModel.rgbaWord(paletteWord(frame, line, 0));
-        for (let x = 0; x < frame.outputWidth; x++) out.set(border, (line * frame.outputWidth + x) * 4);
+      const row = line * 32, base = line * frame.outputWidth, control = frame.lineRegs[row + 8];
+      const stop = Math.min(frame.outputWidth, frame.lineRegs[row + 14] | 0);
+      pixels.fill(colours[paletteWord(frame, line, 0)], base, base + frame.outputWidth);
+      if (control & 0x800) {
         hamLine(chip, frame, line, frame.outputWidth - 1, (nativeX, decoded, word) => {
-          const rgba = colorModel.rgbaWord(word), stop = frame.lineRegs[line * 32 + 14] | 0;
-          for (let x = Math.max(0, nativeX); x < Math.min(frame.outputWidth, stop, nativeX + decoded.samples); x++) {
-            out.set(rgba, (line * frame.outputWidth + x) * 4);
-          }
+          const end = Math.min(stop, nativeX + decoded.samples);
+          for (let x = Math.max(0, nativeX); x < end; x++) pixels[base + x] = colours[word];
         });
-      } else for (let x = 0; x < frame.outputWidth; x++) {
-        const resolved = resolve(frame, line, decode(chip, frame, x, line));
-        out.set(resolved.rgba, (line * frame.outputWidth + x) * 4);
+      } else if ((frame.lineRegs[row + 16] & 3) === 3) {
+        // EHB and dual-playfield selection depend only on the raw index
+        // and row registers. Mid-line register events are rejected by prepare.
+        const count = 1 << ((control >> 12) & 7);
+        for (let index = 0; index < count; index++) {
+          indices[index] = colours[resolve(frame, line, { index }).word];
+        }
+        const start = frame.lineRegs[row + 13] | 0;
+        for (let x = Math.max(0, start); x < stop;) {
+          const decoded = decode(chip, frame, x, line);
+          // The first visible source pixel may be partially cropped.
+          const end = Math.min(stop, start + (decoded.sourceX + 1) * decoded.samples);
+          const colour = indices[decoded.index];
+          while (x < end) pixels[base + x++] = colour;
+        }
       }
       let spritesActive = false;
       for (let channel = 0; channel < 8; channel++) spritesActive = spritesActive || !!(frame.lineSprites[line * 32 + channel * 4 + 3] & 0x80000000);
       if (spritesActive) for (let x = 0; x < frame.outputWidth; x++) {
         const sprite = spriteModel.sample(frame, line, x, decode(chip, frame, x, line).index);
-        if (sprite && sprite.visible) out.set(colorModel.rgbaWord(paletteWord(frame, line, sprite.paletteIndex)), (line * frame.outputWidth + x) * 4);
+        if (sprite && sprite.visible) pixels[base + x] = colours[paletteWord(frame, line, sprite.paletteIndex)];
       }
     }
-    return out;
+    return new Uint8ClampedArray(pixels.buffer);
   }
   function explainPixel(chip, frame, x, line) {
     prepare(chip, frame);
@@ -1541,7 +1585,10 @@
         ham = { operation: ['palette', 'blue', 'red', 'green'][operation], value: current.index & 15,
           previous: colorModel.rgbaWord(before), sourcePixelsProcessed: current.sourceX + 1 };
       });
-    } else resolved = resolve(frame, line, decoded);
+    } else {
+      resolved = resolve(frame, line, decoded);
+      resolved.rgba = colorModel.rgbaWord(resolved.word);
+    }
     const sprite = spriteModel.sample(frame, line, x, decoded.index);
     const rgba = sprite && sprite.visible ? colorModel.rgbaWord(paletteWord(frame, line, sprite.paletteIndex)) : resolved.rgba;
     return { line, outputX: x, playfieldX: decoded.sourceX, samplesPerPixel: decoded.samples,
@@ -3506,9 +3553,13 @@
     const source = referenceRenderer.render(snapshot.chip, frame);
     const scale = presentedWindows.some(window => window.target.mode & 0x8000) || frame.lineRegs.some((value,index)=>index%32===8&&(value&4)) ? 1 : 2;
     const width = frame.outputWidth / scale, height = frame.lines;
-    const pixels = new Uint8ClampedArray(width * height * 4);
-    for (let i = 0; i < width * height; i++) pixels.set(source.subarray(i * scale * 4, i * scale * 4 + 4), i * 4);
-    return { width, height, rgba: pixels };
+    if (scale === 1) return { width, height, rgba: source };
+    // The renderer owns this fresh, aligned array. Copy whole RGBA pixels
+    // without allocating an array view for every pair of lowres samples.
+    const samples = new Uint32Array(source.buffer);
+    const pixels = new Uint32Array(width * height);
+    for (let i = 0; i < pixels.length; i++) pixels[i] = samples[i * scale];
+    return { width, height, rgba: new Uint8ClampedArray(pixels.buffer) };
   }
   function pointerHardwarePosition(x, y, width, height) {
     if (presentedWindows) {
