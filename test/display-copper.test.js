@@ -230,3 +230,38 @@ test('copper: DMA-off event pruning retains colours if sprite DMA starts later o
   assert.strictEqual(manual.frame.lineRegs[17],1);
   assert.strictEqual(manual.frame.lineEvents[1],R.COLOR00+32);
 });
+
+test('copper display: sprite staging isolates reentrant capture and retained arrays from publication', () => {
+  const display = createDisplay({ snapshotChipBytes: 524288 });
+  const screen = display.open(0, 320, 100, 4, 0);
+  screen.pixels.fill(1);
+  let scratch, nested;
+  display.setSpriteWriter(frame => {
+    assert(Object.isFrozen(frame) && Object.isFrozen(frame.origin));
+    scratch = frame;
+    frame.lineSprites.set([6, 0x8000, 0, 0x80000000]);
+    frame.lineRegs[16] |= 4;
+    display.setSpriteWriter(null);
+    screen.pixels.fill(2);
+    nested = display.snapshotDisplay();
+  });
+  const outer = display.snapshotDisplay();
+  assert.strictEqual(outer.chip[outer.frame.lineRegs[0]], 255);
+  assert.strictEqual(nested.chip[nested.frame.lineRegs[0]], 0);
+  assert.strictEqual(nested.frame.lineSprites[3], 0);
+  assert(outer.frame.revision < nested.frame.revision);
+  for (const name of ['lineRegs', 'linePal', 'lineSprites', 'lineEvents', 'eventOffsets', 'overflowEvents']) {
+    assert.notStrictEqual(scratch[name].buffer, outer.frame[name].buffer);
+    scratch[name].fill(0);
+  }
+  assert.strictEqual(outer.frame.lineSprites[1], 0x8000);
+  assert.strictEqual(outer.frame.lineRegs[16], 7);
+  assert.strictEqual(outer.frame.linePal[3], 255);
+  display.setSpriteWriter(frame => { frame.lineRegs[16] = 8; });
+  assert.throws(() => display.snapshotDisplay(), /invalid DMA flags/);
+  display.setSpriteWriter(() => { throw Error('writer failed'); });
+  assert.throws(() => display.snapshotDisplay(), /writer failed/);
+  display.setSpriteWriter(null);
+  assert.strictEqual(display.snapshotDisplay().frame.lineRegs[16], 3);
+  assert.strictEqual(outer.frame.lineRegs[16], 7);
+});

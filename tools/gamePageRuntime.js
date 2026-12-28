@@ -20,8 +20,8 @@ function installGamePage(createProgram, encodedAssets, createRenderer, port, fir
   const ui = installUI({ container: viewport, toolbar: viewport.querySelector('.amos-fullscreen-toolbar'), files: memory, debug });
   const sound = AMOS_BROWSER_AUDIO.createBrowserAudioSession(settings.amcafAudio ? context=>AMOS_WEB_AUDIO_STREAM(context,AMOS_WEB_AUDIO.createWebAudioHost) : AMOS_WEB_AUDIO.createWebAudioHost);
   const fullscreen = AMOS_FULLSCREEN.createFullscreenHost(viewport, { button: byId('game-fullscreen'), statusElement: byId('fullscreen-status'), surface: slot, getContent: () => canvas });
-  const joystickOptions = () => (settings.gamePorts?[0,1]:[port]).map(devicePort=>({ port:devicePort, keyboard: keyboardMode.value === 'game' && devicePort===port ? { fire: fireKeys, ...(settings.amcafAudio?{fire2:['ShiftLeft','ShiftRight'],...(settings.gamePorts?{fire3:['KeyY'],fire4:['KeyG'],fire5:['KeyR'],fire6:['KeyF'],fire7:['KeyP']}:{})}:{}) } : false,
-    gamepad:settings.gamePorts?{index:devicePort,buttons:{fire2:1,fire3:3,fire4:2,fire5:4,fire6:5,fire7:9}}:settings.amcafAudio?{buttons:{fire2:1,fire3:2}}:true }));
+  const joystickOptions = () => (settings.gamePorts?[0,1]:[port]).map(devicePort=>({ port:devicePort, keyboard: keyboardMode.value === 'game' && devicePort===port ? { fire: fireKeys, ...(settings.amcafInput?{fire2:['ShiftLeft','ShiftRight'],...(settings.gamePorts?{fire3:['KeyY'],fire4:['KeyG'],fire5:['KeyR'],fire6:['KeyF'],fire7:['KeyP']}:{})}:{}) } : false,
+    gamepad:settings.gamePorts?{index:devicePort,buttons:{fire2:1,fire3:3,fire4:2,fire5:4,fire6:5,fire7:9}}:settings.amcafInput?{buttons:{fire2:1,fire3:2}}:true }));
   function update() {
     const audio = sound.status(); soundButton.textContent = audio.state === 'on' ? 'Mute sound' : audio.state === 'starting' ? 'Enabling sound…' : 'Enable sound';
     soundButton.disabled = audio.state === 'starting';
@@ -106,7 +106,7 @@ function installGamePage(createProgram, encodedAssets, createRenderer, port, fir
   window.addEventListener('pagehide', dispose);
   // The embedding page may call this when unmounting an application view.
   globalThis.AMOS_GAME_PAGE = { dispose, files: memory, sleepScale: () => live ? live.sleepScale() : Number(speed.value), joystickStatus: () => host ? host.pollJoysticks() : [],
-    ...(debug?{menuStatus:()=>live?live.menuSnapshot():null}:{}) };
+    ...(debug?{menuStatus:()=>live?.menuSnapshot?.() ?? null}:{}) };
   update();
 }
 module.exports = installGamePage;

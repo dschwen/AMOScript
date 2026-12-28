@@ -435,19 +435,65 @@
     return snapshot;
   }
 
+  // Rendering is a narrower contract than the wire format. Keep unsupported
+  // snapshots inspectable by the codec, including AGA and timed events.
+  function renderLines(snapshot, spriteModel, reject) {
+    validateSnapshot(snapshot);
+    const { frame } = snapshot, regs = frame.lineRegs, pal = frame.linePal;
+    if (frame.chipset === 'AGA') reject('AGA modes are not implemented');
+    const lines = new Array(frame.lines);
+    for (let line = 0; line < frame.lines; line++) {
+      const row = line * 32, control = regs[row + 8], planes = (control >> 12) & 7;
+      const hires = !!(control & 0x8000), ham = !!(control & 0x800), dual = !!(control & 0x400);
+      if ((control & ~0xfe04) || planes > (hires ? 4 : 6) ||
+          (ham && (planes < 5 || hires || dual))) reject('unsupported bitplane mode', line);
+      const scroll = regs[row + 9], offset = regs[row + 15] | 0;
+      if (scroll > 255 || regs[row + 10] > 127 || regs[row + 11] || regs[row + 12] ||
+          Math.abs(offset) > 65535) reject('extended registers are not implemented', line);
+      if (regs[row + 17]) reject('mid-line events are not implemented', line);
+      const start = regs[row + 13] | 0, stop = regs[row + 14] | 0;
+      if (stop < start) reject('invalid horizontal window', line);
+      const sprites = spriteModel.validate(frame, line);
+      for (let at = line * 1024, end = at + 32 * 4; at < end; at += 4) {
+        if (pal[at] % 17 || pal[at + 1] % 17 || pal[at + 2] % 17 || pal[at + 3] !== 255) {
+          reject('invalid OCS/ECS palette', line);
+        }
+      }
+      // OCS/ECS scroll nibbles count lowres units even on hires rows.
+      // Plane numbers here start at one, as in BPL1PTH.
+      const scale = hires ? 2 : 1;
+      lines[line] = { line, row, planes, ham, dual, sprites, start, stop,
+        enabled: (regs[row + 16] & 3) === 3, samples: frame.samplesPerLowresPixel / scale,
+        oddOffset: offset - (scroll & 15) * scale, evenOffset: offset - (scroll >> 4) * scale };
+    }
+    return lines;
+  }
+
   function copyMetadata(frame) {
     const result = {};
     for (const key of metadataKeys) result[key] = typeof frame[key] === 'object' && frame[key] !== null ? { ...frame[key] } : frame[key];
     return result;
   }
   function createSnapshot(input) {
+    return captureSnapshot(input, null);
+  }
+
+  // A producer with private scratch tables may finish them synchronously.
+  // Capture chip RAM first: a sprite writer can re-enter the display and
+  // repack its live mirror. Never expose the captured chip or published tables.
+  function captureSnapshot(input, populate) {
     validateSnapshot(input);
-    const frame = copyMetadata(input.frame);
-    for (const [name, Type] of Object.entries(tableTypes)) frame[name] = Type.from(input.frame[name]);
+    const chip = Uint8Array.from(input.chip), frame = copyMetadata(input.frame);
     Object.freeze(frame.videoRate); Object.freeze(frame.pixelAspect); Object.freeze(frame.origin);
-    // Typed arrays cannot be frozen. These owned copies are read-only by contract;
-    // producers must publish a new snapshot rather than mutate a published one.
-    return Object.freeze({ chip: Uint8Array.from(input.chip), frame: Object.freeze(frame) });
+    if (populate) {
+      const draft = Object.freeze({ ...input.frame, ...frame });
+      populate(draft);
+      validateSnapshot({ chip, frame: draft });
+    }
+    // Writers may retain the scratch arrays. Published copies are read-only
+    // by contract and never alias those arrays, even after a later callback.
+    for (const [name, Type] of Object.entries(tableTypes)) frame[name] = Type.from(input.frame[name]);
+    return Object.freeze({ chip, frame: Object.freeze(frame) });
   }
 
   function serializeSnapshot(input) {
@@ -506,7 +552,7 @@
     return createSnapshot({ chip, frame });
   }
 
-  return { VERSION, createSnapshot, validateSnapshot, validateDimensions, serializeSnapshot, deserializeSnapshot };
+  return { VERSION, createSnapshot, captureSnapshot, validateSnapshot, renderLines, validateDimensions, serializeSnapshot, deserializeSnapshot };
 })();
   const staticFrameFactory = function staticFrame(options) {
   const { width, height, depth, pointers, rowBytes, palette } = options;
@@ -1364,12 +1410,10 @@
     if (copperAllocation) { memory.free(copperAllocation); copperAllocation = null; }
     copperAllocation = memory.allocate(compiled.bytes.length);
     memory.writeBytes(copperAllocation.address, compiled.bytes);
-    const result = copperInterpreter(memory.bytes, { ...compiled.interpretOptions, initialRegisters: compiled.initialRegisters,
-      address: copperAllocation.address, revision: ++revision }).snapshot;
-    if (display.writeSprites) display.writeSprites(result.frame);
-    // Palette writes after setup-row capture remain timed copper events.
-    // Both sprite resolvers consume them; they need not all precede capture.
-    return snapshotModel.createSnapshot(result);
+    // Attach the sprite rows before the interpreter publishes its one owned
+    // snapshot. Late palette writes remain timed copper events.
+    return copperInterpreter(memory.bytes, { ...compiled.interpretOptions, initialRegisters: compiled.initialRegisters,
+      address: copperAllocation.address, revision: ++revision }, display.writeSprites).snapshot;
   }
   return { snapshot, snapshotDisplay, prune };
 };
@@ -1437,40 +1481,17 @@
   return Object.freeze({ validate, sample });
 })();
   const referenceRenderer = (function createReferenceRenderer(snapshotModel, colorModel, spriteModel) {
-  function fail(message, line, x = null) {
-    throw new Error(`Display reference: ${message} on line ${line}${x == null ? '' : `, x ${x}`}`);
+  function fail(message, line = null, x = null) {
+    const position = line == null ? '' : ` on line ${line}${x == null ? '' : `, x ${x}`}`;
+    throw new Error(`Display reference: ${message}${position}`);
   }
-  function prepare(chip, frame) {
-    snapshotModel.validateSnapshot({ chip, frame });
-    if (frame.chipset === 'AGA') throw new Error('Display reference: AGA modes are not implemented');
-    for (let line = 0; line < frame.lines; line++) {
-      const row = line * 32, control = frame.lineRegs[row + 8];
-      const planes = (control >> 12) & 7;
-      if (planes > (control & 0x8000 ? 4 : 6) || (control & ~0xfe04) ||
-          ((control & 0x800) && (![5, 6].includes(planes) || (control & 0x8400)))) fail('unsupported bitplane mode', line);
-      if (frame.lineRegs[row + 9] > 255 || frame.lineRegs[row + 10] > 127 || frame.lineRegs[row + 11] ||
-          frame.lineRegs[row + 12] || Math.abs(frame.lineRegs[row + 15] | 0) > 65535) fail('extended registers are not implemented', line);
-      if (frame.lineRegs[row + 17]) fail('mid-line events are not implemented', line);
-      if ((frame.lineRegs[row + 14] | 0) < (frame.lineRegs[row + 13] | 0)) fail('invalid horizontal window', line);
-      spriteModel.validate(frame, line);
-      for (let index = 0; index < 32; index++) {
-        const offset = line * 1024 + index * 4;
-        if (frame.linePal[offset] % 17 || frame.linePal[offset + 1] % 17 ||
-            frame.linePal[offset + 2] % 17 || frame.linePal[offset + 3] !== 255) fail('invalid OCS/ECS palette', line);
-      }
-    }
-  }
-  function decode(chip, frame, x, line, trace = null) {
-    const row = line * 32, control = frame.lineRegs[row + 8];
-    const samples = frame.samplesPerLowresPixel / (control & 0x8000 ? 2 : 1);
-    const start = frame.lineRegs[row + 13] | 0, stop = frame.lineRegs[row + 14] | 0;
-    const active = (frame.lineRegs[row + 16] & 3) === 3 && x >= start && x < stop;
+  function decode(chip, frame, x, mode, trace = null) {
+    const { row, line, start, stop, samples, planes } = mode;
+    const active = mode.enabled && x >= start && x < stop;
     const sourceX = Math.floor((x - start) / samples);
     let index = 0;
-    if (active) for (let plane = 0; plane < ((control >> 12) & 7); plane++) {
-      // OCS/ECS scroll nibbles are lowres units, including on hires lines.
-      const delay = ((frame.lineRegs[row + 9] >> (plane % 2 ? 4 : 0)) & 15) * (control & 0x8000 ? 2 : 1);
-      const bitX = sourceX + (frame.lineRegs[row + 15] | 0) - delay;
+    if (active) for (let plane = 0; plane < planes; plane++) {
+      const bitX = sourceX + (plane & 1 ? mode.evenOffset : mode.oddOffset);
       const pointer = frame.lineRegs[row + plane], address = bitX < 0 ? null : pointer + Math.floor(bitX / 8);
       if (address != null && address >= chip.length) fail(`bitplane ${plane + 1} fetch out of bounds`, line, x);
       const bitPosition = bitX < 0 ? null : 7 - (bitX % 8), bit = bitX < 0 ? 0 : (chip[address] >> bitPosition) & 1;
@@ -1484,26 +1505,25 @@
     const at = line * 1024 + index * 4;
     return ((frame.linePal[at] >> 4) << 8) | ((frame.linePal[at + 1] >> 4) << 4) | (frame.linePal[at + 2] >> 4);
   }
-  function hamLine(chip, frame, line, lastX, visit) {
-    const row = line * 32, start = frame.lineRegs[row + 13] | 0, stop = frame.lineRegs[row + 14] | 0;
-    if ((frame.lineRegs[row + 16] & 3) !== 3 || lastX < start || stop <= Math.max(0, start)) return;
-    const samples = frame.samplesPerLowresPixel;
+  function hamLine(chip, frame, mode, lastX, visit) {
+    const { line, start, stop, samples } = mode;
+    if (!mode.enabled || lastX < start || stop <= Math.max(0, start)) return;
     const lastPixel = Math.floor((Math.min(lastX, stop - 1) - start) / samples);
     // Bitmap widths are bounded to 2048. A cropped prefix may extend that span,
     // but malformed signed windows must not cause billions of hidden decodes.
     if (lastPixel >= 4096) fail('HAM source span exceeds supported limit', line, lastX);
     let previous = paletteWord(frame, line, 0);
     for (let pixel = 0; pixel <= lastPixel; pixel++) {
-      const nativeX = start + pixel * samples, decoded = decode(chip, frame, nativeX, line);
+      const nativeX = start + pixel * samples, decoded = decode(chip, frame, nativeX, mode);
       const before = previous;
       previous = colorModel.hamWord(decoded.index, previous, paletteWord(frame, line, decoded.index & 15));
       visit(nativeX, decoded, previous, before);
     }
   }
-  function resolve(frame, line, decoded) {
-    const control = frame.lineRegs[line * 32 + 8];
-    let index = decoded.index, playfields = null, halfbrite = false, mode = 'normal';
-    if (control & 0x400) {
+  function resolve(frame, raster, index) {
+    const { line, dual, planes } = raster;
+    let playfields = null, halfbrite = false, mode = 'normal';
+    if (dual) {
       let pf1 = 0, pf2 = 0;
       for (let bit = 0; bit < 3; bit++) {
         pf1 |= ((index >> (bit * 2)) & 1) << bit;
@@ -1513,7 +1533,7 @@
       const selected = pf2 && (front2 || !pf1) ? 2 : pf1 ? 1 : 0;
       index = selected === 2 ? pf2 + 8 : selected === 1 ? pf1 : 0;
       playfields = { pf1, pf2, selected }; mode = 'dual-playfield';
-    } else if (!(control & 0x800) && ((control >> 12) & 7) === 6) {
+    } else if (planes === 6) {
       halfbrite = !!(index & 32); index &= 31; mode = 'EHB';
     }
     const word = paletteWord(frame, line, index);
@@ -1531,53 +1551,51 @@
     return rgb12;
   }
   function render(chip, frame) {
-    prepare(chip, frame);
+    const modes = snapshotModel.renderLines({ chip, frame }, spriteModel, fail);
     const colours = colourTable(), indices = new Uint32Array(64);
     const pixels = new Uint32Array(frame.outputWidth * frame.lines);
     for (let line = 0; line < frame.lines; line++) {
-      const row = line * 32, base = line * frame.outputWidth, control = frame.lineRegs[row + 8];
-      const stop = Math.min(frame.outputWidth, frame.lineRegs[row + 14] | 0);
+      const mode = modes[line], base = line * frame.outputWidth;
+      const stop = Math.min(frame.outputWidth, mode.stop);
       pixels.fill(colours[paletteWord(frame, line, 0)], base, base + frame.outputWidth);
-      if (control & 0x800) {
-        hamLine(chip, frame, line, frame.outputWidth - 1, (nativeX, decoded, word) => {
+      if (mode.ham) {
+        hamLine(chip, frame, mode, frame.outputWidth - 1, (nativeX, decoded, word) => {
           const end = Math.min(stop, nativeX + decoded.samples);
           for (let x = Math.max(0, nativeX); x < end; x++) pixels[base + x] = colours[word];
         });
-      } else if ((frame.lineRegs[row + 16] & 3) === 3) {
+      } else if (mode.enabled) {
         // EHB and dual-playfield selection depend only on the raw index
-        // and row registers. Mid-line register events are rejected by prepare.
-        const count = 1 << ((control >> 12) & 7);
+        // and row registers. Mid-line register events are rejected by renderLines.
+        const count = 1 << mode.planes;
         for (let index = 0; index < count; index++) {
-          indices[index] = colours[resolve(frame, line, { index }).word];
+          indices[index] = colours[resolve(frame, mode, index).word];
         }
-        const start = frame.lineRegs[row + 13] | 0;
+        const start = mode.start;
         for (let x = Math.max(0, start); x < stop;) {
-          const decoded = decode(chip, frame, x, line);
+          const decoded = decode(chip, frame, x, mode);
           // The first visible source pixel may be partially cropped.
           const end = Math.min(stop, start + (decoded.sourceX + 1) * decoded.samples);
           const colour = indices[decoded.index];
           while (x < end) pixels[base + x++] = colour;
         }
       }
-      let spritesActive = false;
-      for (let channel = 0; channel < 8; channel++) spritesActive = spritesActive || !!(frame.lineSprites[line * 32 + channel * 4 + 3] & 0x80000000);
-      if (spritesActive) for (let x = 0; x < frame.outputWidth; x++) {
-        const sprite = spriteModel.sample(frame, line, x, decode(chip, frame, x, line).index);
+      if (mode.sprites) for (let x = 0; x < frame.outputWidth; x++) {
+        const sprite = spriteModel.sample(frame, line, x, decode(chip, frame, x, mode).index);
         if (sprite && sprite.visible) pixels[base + x] = colours[paletteWord(frame, line, sprite.paletteIndex)];
       }
     }
     return new Uint8ClampedArray(pixels.buffer);
   }
   function explainPixel(chip, frame, x, line) {
-    prepare(chip, frame);
+    const modes = snapshotModel.renderLines({ chip, frame }, spriteModel, fail);
     if (!Number.isInteger(x) || !Number.isInteger(line) || x < 0 || x >= frame.outputWidth || line < 0 || line >= frame.lines) {
       throw new Error('Display reference: pixel out of bounds');
     }
-    const planes = [], decoded = decode(chip, frame, x, line, planes);
+    const mode = modes[line], planes = [], decoded = decode(chip, frame, x, mode, planes);
     let resolved, ham = null;
-    if (frame.lineRegs[line * 32 + 8] & 0x800) {
+    if (mode.ham) {
       resolved = { mode: 'HAM6', halfbrite: false, index: 0, rgba: colorModel.rgbaWord(paletteWord(frame, line, 0)) };
-      if (decoded.active) hamLine(chip, frame, line, x, (nativeX, current, word, before) => {
+      if (decoded.active) hamLine(chip, frame, mode, x, (nativeX, current, word, before) => {
         if (current.sourceX !== decoded.sourceX) return;
         const operation = (current.index >> 4) & 3;
         resolved.index = operation === 0 ? current.index & 15 : null;
@@ -1586,7 +1604,7 @@
           previous: colorModel.rgbaWord(before), sourcePixelsProcessed: current.sourceX + 1 };
       });
     } else {
-      resolved = resolve(frame, line, decoded);
+      resolved = resolve(frame, mode, decoded.index);
       resolved.rgba = colorModel.rgbaWord(resolved.word);
     }
     const sprite = spriteModel.sample(frame, line, x, decoded.index);
@@ -1896,7 +1914,7 @@
 })(copperRegisters);
   const copperInterpreter = (function createCopperInterpreter(snapshotModel, registerModel, spriteDmaFactory) {
   const { R, fetchBytes, dataFetchPosition, fetchOffset } = registerModel;
-  return function interpret(chip, options = {}) {
+  return function interpret(chip, options = {}, writeSprites = null) {
     let line = 0, horizontal = 0, elapsed = 0, pc = options.address, instructions = 0;
     const fail = message => { throw new Error(`Copper: ${message} at byte ${pc}, beam ${line}:${horizontal}`); };
     if (!ArrayBuffer.isView(chip) || Object.prototype.toString.call(chip) !== '[object Uint8Array]' ||
@@ -2096,7 +2114,7 @@
     }
     frame.eventOffsets[lines] = overflow.length / 4;
     frame.overflowEvents = Uint32Array.from(overflow);
-    return { snapshot: snapshotModel.createSnapshot({ chip, frame }),
+    return { snapshot: snapshotModel.captureSnapshot({ chip, frame }, writeSprites),
       diagnostics: { instructions, pc, elapsed, stopped: halted, registers: registers.slice(), spriteWords: spriteDma.words } };
   };
 })(frameStateModel, copperRegisters, spriteDmaFactory);
@@ -3526,7 +3544,7 @@
     if (!planarBridge) {
       if (!planarBridgeFactory || !chipMemoryClass || !frameStateModel || !staticFrameFactory) throw new Error('Planar snapshot helpers are not loaded');
       planarBridge = planarBridgeFactory({ screens, paletteRows, windowGeometry, isPresented: target => presented === target || !!(presentedWindows && presentedWindows.some(window => window.target === target)),
-        writeSprites: frame => { if (spriteWriter) spriteWriter(frame); } }, options, chipMemoryClass, frameStateModel, staticFrameFactory, copperBuilder, copperInterpreter);
+        get writeSprites() { return spriteWriter; } }, options, chipMemoryClass, frameStateModel, staticFrameFactory, copperBuilder, copperInterpreter);
     }
     return planarBridge;
   }
@@ -3798,7 +3816,7 @@
     return chunks.join('');
   }
 };
-  const operationsFactory = function createOperations(state, options) {
+  const operationsFactory = function createOperations(state, options, omitted = []) {
   const display = options.display || displayFactory(options.displayOptions);
   let quickMath=null;
   function amcafMath(){if(!quickMath){if(typeof amcafMathFactory!=='function')throw Error('AMCAF math requires an AMCAF compilation profile');quickMath=amcafMathFactory();}return quickMath;}
@@ -3972,7 +3990,7 @@
   } });
   const audio = audioFactory(banks, { host: options.audio, standard: options.audioStandard,
     reservedVoices: () => music ? 15 : 0,
-    fieldTime: options.audioFieldTime, vblHz: options.audioVblHz, noiseSeed: options.audioNoiseSeed, noiseBeam: options.audioNoiseBeam });
+    fieldTime: options.audioFieldTime, vblHz: options.audioVblHz, noiseSeed: options.audioNoiseSeed, noiseBeam: options.audioNoiseBeam }, omitted);
   state.audio = audio.state;
   state.tracker = { bank: null, loop: false, playing: false, paused: false, position: null };
   function trackStop() {
@@ -6594,22 +6612,32 @@
     extensionFlushLibs: () => systemCommand('Flush Libs'),
     extensionAudioLock: () => systemCommand('Audio Lock'),
     extensionAmosPriority:amosPriority,
-    deviceFirst,extensionExamineDir:name=>dos().examineDir(name),extensionExamineNext:()=>dos().next(),extensionExamineStop:()=>dos().stop(),
-    extensionObjectType:()=>dos().get().directory?2:-3,extensionObjectName:()=>dos().get().name,
-    extensionObjectDate:()=>dos().get().date,extensionObjectTime:()=>dos().get().time,extensionObjectProtection:()=>dos().get().protection,extensionObjectComment:()=>dos().get().comment,
-    extensionDateString:value=>dos().dateString(integer(value)),extensionTimeString:value=>dos().timeString(integer(value)),extensionProtectionString:value=>dos().protectionString(integer(value)),
-    extensionIoError:()=>dos().error(),extensionIoErrorString:value=>dos().errorString(integer(value)),extensionDiskType:name=>dos().diskType(name),extensionPatternMatch:(value,pattern)=>amcafPatternFactory(value,pattern),
-    extensionExamineObject:examineObject,extensionObjectSize:objectSize,extensionObjectSizeNamed(name){examineObject(name);return objectSize();},
+    deviceFirst,
+    ...(omitted.includes('amcaf-dos') ? {} : {
+      extensionExamineDir:name=>dos().examineDir(name),extensionExamineNext:()=>dos().next(),extensionExamineStop:()=>dos().stop(),
+      extensionObjectType:()=>dos().get().directory?2:-3,extensionObjectName:()=>dos().get().name,
+      extensionObjectDate:()=>dos().get().date,extensionObjectTime:()=>dos().get().time,extensionObjectProtection:()=>dos().get().protection,extensionObjectComment:()=>dos().get().comment,
+      extensionDateString:value=>dos().dateString(integer(value)),extensionTimeString:value=>dos().timeString(integer(value)),extensionProtectionString:value=>dos().protectionString(integer(value)),
+      extensionIoError:()=>dos().error(),extensionIoErrorString:value=>dos().errorString(integer(value)),extensionDiskType:name=>dos().diskType(name),extensionPatternMatch:(value,pattern)=>amcafPatternFactory(value,pattern),
+      extensionExamineObject:examineObject,extensionObjectSize:objectSize,extensionObjectSizeNamed(name){examineObject(name);return objectSize();}
+    }),
     extensionBzoom:(...args)=>display.bzoom(...args.map(integer)),
-    peekString,extensionItemString:itemString,extensionPtSamPlay:ptSamPlay,
+    peekString,extensionItemString:itemString,
     extensionBinexp(value){value=integer(value);if(value<0||value>31)throw Error('Binexp requires 0..31');return 1<<value;},
-    extensionChangeBankFont:changeBankFont,extensionChangePrintFont:changePrintFont,extensionMakeBankFont:makeBankFont,listBanks,
+    extensionChangePrintFont:changePrintFont,listBanks,
+    ...(omitted.includes('amcaf-bank-font') ? {} : {
+      extensionChangeBankFont:changeBankFont,extensionMakeBankFont:makeBankFont
+    }),
     extensionChangeFont:(name,height=8,style=0)=>display.changeNamedFont(name,integer(height),integer(style)),
-    extensionImploderLoad:imploderLoad,extensionImploderUnpack:imploderUnpack,
-    extensionQsin:(a,r)=>amcafMath().sin(integer(a),integer(r)),
-    extensionQcos:(a,r)=>amcafMath().cos(integer(a),integer(r)),
-    extensionQsqr:v=>amcafMath().sqr(integer(v)),
-    extensionQarc:(x,y)=>amcafMath().arc(integer(x),integer(y)),
+    ...(omitted.includes('amcaf-imploder') ? {} : {
+      extensionImploderLoad:imploderLoad,extensionImploderUnpack:imploderUnpack
+    }),
+    ...(omitted.includes('amcaf-math') ? {} : {
+      extensionQsin:(a,r)=>amcafMath().sin(integer(a),integer(r)),
+      extensionQcos:(a,r)=>amcafMath().cos(integer(a),integer(r)),
+      extensionQsqr:v=>amcafMath().sqr(integer(v)),
+      extensionQarc:(x,y)=>amcafMath().arc(integer(x),integer(y))
+    }),
     extensionTurboDraw:(...args)=>display.turboDraw(...args.map(integer)),
     extensionTurboPlot:(...args)=>display.turboPlot(...args.map(integer)),
     extensionBlitterFillTo:(s,p,t,q)=>display.fillBitplane(integer(s),integer(p),0,0,null,null,integer(t),integer(q)),
@@ -6626,9 +6654,12 @@
     extensionSmouseX:value=>secondaryAxis('x',value),extensionSmouseY:value=>secondaryAxis('y',value),
     extensionSmouseSpeed:secondarySpeed,extensionLimitSmouse:secondaryLimits,
     extensionRasterWait:rasterWait,
-    extensionPtCpattern:()=>ptQuery('order'),extensionPtCpos:()=>ptQuery('row'),
-    extensionPtCinstr:v=>ptQuery('instrument',v),extensionPtCnote:v=>ptQuery('note',v),extensionPtVu:v=>ptQuery('vu',v),extensionPtSignal:()=>ptQuery('signal'),
-    extensionPtPlay:ptPlay,extensionPtVoice:ptVoice,extensionPtStop:ptStop,extensionPtVolume:ptVolume,extensionPtCiaSpeed:ptCiaSpeed,extensionPtSamStop:ptSamStop,extensionPtRawPlay:ptRawPlay,extensionPtSamBank:ptSamBank,
+    ...(omitted.includes('amcaf-playback') ? {} : {
+      extensionPtSamPlay:ptSamPlay,
+      extensionPtCpattern:()=>ptQuery('order'),extensionPtCpos:()=>ptQuery('row'),
+      extensionPtCinstr:v=>ptQuery('instrument',v),extensionPtCnote:v=>ptQuery('note',v),extensionPtVu:v=>ptQuery('vu',v),extensionPtSignal:()=>ptQuery('signal'),
+      extensionPtPlay:ptPlay,extensionPtVoice:ptVoice,extensionPtStop:ptStop,extensionPtVolume:ptVolume,extensionPtCiaSpeed:ptCiaSpeed,extensionPtSamStop:ptSamStop,extensionPtRawPlay:ptRawPlay,extensionPtSamBank:ptSamBank
+    }),
     extensionSetPlanes: value => display.setGraphicsPlanes(integer(value)),
     extensionFastPlot: (x,y,colour) => display.fastPlot(integer(x),integer(y),integer(colour)),
     extensionFastPoint: (x,y) => display.fastPoint(integer(x),integer(y)),
@@ -6648,24 +6679,43 @@
     extensionAscWord: value => extensionAsc(value, 2), extensionAscLong: value => extensionAsc(value, 4),
     extensionBankTemporary: number => { const bank = banks.get(integer(number)); if (!bank) throw Error('Bank not reserved'); bank.permanent = false; },
     extensionWordHunt,
-    arrayReference:(array,type,indices,alive)=>references().reference(array,type,indices,alive),
-    arrayReferenceValue:(handle,index)=>references().value(integer(handle),integer(index)),
-    arrayReferenceInfo:handle=>references().info(integer(handle)),interfaceArraySize:handle=>references().size(integer(handle)),interfaceArrayRead:(handle,index)=>references().read(integer(handle),integer(index)),
-    dialogRun,dialogOpen,dialogClose,dialogVariable,setDialogVariable,dialogChannels:()=>interfaces().inspect(),dialogErrorPosition:()=>interfaces().errorPosition(),
-    setResourceBank,resourceBank:()=>resourceBankNumber,resourceScreenOpen,
-    menuCommand,menuToBank,bankToMenu,menuBase:(x,y)=>menuCommand('Menu Base',[],[x,y]),menuChoice:index=>getMenus().choice(index==null?null:integer(index)),
-    setMenuHandlers:targets=>getMenus().handlers(targets),menuActive:()=>!!menus&&menus.enabled(),menuService:field=>menus?menus.service(field):null,
+    ...(omitted.includes('array-references') ? {} : {
+      arrayReference:(array,type,indices,alive)=>references().reference(array,type,indices,alive),
+      arrayReferenceValue:(handle,index)=>references().value(integer(handle),integer(index)),
+      arrayReferenceInfo:handle=>references().info(integer(handle)),
+      interfaceArraySize:handle=>references().size(integer(handle)),
+      interfaceArrayRead:(handle,index)=>references().read(integer(handle),integer(index))
+    }),
+    ...(omitted.includes('interface') ? {} : {
+      dialogOpen,dialogClose,dialogVariable,setDialogVariable,
+      dialogChannels:()=>interfaces().inspect(),dialogErrorPosition:()=>interfaces().errorPosition()
+    }),
+    ...(omitted.includes('interface-run') ? {} : { dialogRun }),
+    setResourceBank,resourceBank:()=>resourceBankNumber,
+    ...(omitted.includes('resource-screen') ? {} : { resourceScreenOpen }),
+    ...(omitted.includes('menus') ? {} : {
+      menuCommand,menuToBank,bankToMenu,menuBase:(x,y)=>menuCommand('Menu Base',[],[x,y]),
+      menuChoice:index=>getMenus().choice(index==null?null:integer(index)),
+      setMenuHandlers:targets=>getMenus().handlers(targets),menuSnapshot:()=>getMenus().snapshot()
+    }),
+    // Driver hooks also run on input, waits and cleanup without a menu.
+    menuActive:()=>!!menus&&menus.enabled(),menuService:field=>menus?menus.service(field):null,
     menuReturned:()=>{if(menus)menus.returned();},menuShortcut:(key,scan,shift)=>!!menus&&menus.shortcut(key,scan,shift),
-    cancelMenus:()=>{if(menus)menus.cancel();},menuLocation:()=>menuLocation,menuSnapshot:()=>getMenus().snapshot(),
+    cancelMenus:()=>{if(menus)menus.cancel();},menuLocation:()=>menuLocation,
     resetMenuInput:()=>{if(menus)menus.resetInput();},
-    tdDir: td('dir'), tdLoad: td('load'), tdClearAll: td('clearAll'),
-    tdObject: td('object'), tdKill: td('kill'), tdScreenHeight: td('screenHeight'),
-    tdMove: td('move'), tdMoveRel: td('moveRel'), tdAngle: td('angle'), tdAngleRel: td('angleRel'),
-    tdCls: td('cls'), tdRedraw: td('redraw'), threeDSnapshot: td('snapshot'),
+    ...(omitted.includes('amos-3d') ? {} : {
+      tdDir: td('dir'), tdLoad: td('load'), tdClearAll: td('clearAll'),
+      tdObject: td('object'), tdKill: td('kill'), tdScreenHeight: td('screenHeight'),
+      tdMove: td('move'), tdMoveRel: td('moveRel'), tdAngle: td('angle'), tdAngleRel: td('angleRel'),
+      tdCls: td('cls'), tdRedraw: td('redraw'), threeDSnapshot: td('snapshot')
+    }),
     setDirectory, currentDirectory: () => directory, fileExists,
-    trackPlay, trackStop, advanceTracker, pauseTracker, resumeTracker,
+    // Keep the driver hooks and explicit Stop/Off even without a player.
+    ...(omitted.includes('tracker-playback') ? {} : { trackPlay }),
+    trackStop, advanceTracker, pauseTracker, resumeTracker,
     requestWorkbench(){systemCommand('Request Wb');state.system.requesterTarget='workbench';}, musicTempo(level){level=integer(level);if(level<0 || level>100)throw Error('Invalid Tempo (expected 0..100)');if(music)music.setTempo(level);},
-    musicPlay, musicVolume, musicOff, cancelMusic, advanceMusic, pauseMusic, resumeMusic,
+    ...(omitted.includes('music-playback') ? {} : { musicPlay }),
+    musicVolume, musicOff, cancelMusic, advanceMusic, pauseMusic, resumeMusic,
     nextMusicVbl: () => musicNext,
     musicLocation: () => musicLocation,
     nextTrackerVbl: () => tracker&&trackerKind==='amcaf'?tracker.nextField():trackerNext,
@@ -6720,7 +6770,7 @@
     pasteBob: (x, y, number) => pasteImage(1, x, y, number),
     pasteIcon: (x, y, number) => pasteImage(2, x, y, number),
     spritePalette: (mask = -1) => display.bankPalette(imageBank(1).palette, mask),
-    resetDefault,
+    ...(omitted.includes('noise-effects') ? {} : { resetDefault }),
     getCblock, putCblock, delCblock, bitIndex, changeBit, modifyMemoryBit, testBit, sortArray, fileDelete, diskFree, directoryFirst, directoryNext,
     getBlock, putBlock, delBlock, delSprite, spriteCollision, unpackExisting, amalFreeze: (number = null) => { amal.freeze(amalSelector(number));refreshAmal(); },
     getIcon: (...args) => captureImage(2, 'Get Icon', ...args),
@@ -6803,11 +6853,17 @@
     samBank: number => audio.selectBank(integer(number)),
     samLoopOn: (mask = 15) => audio.loop(true, integer(mask)),
     samLoopOff: (mask = 15) => audio.loop(false, integer(mask)),
-    bell: (note=70) => { sampleDuringMusic(); audio.bell(integer(note)); },
-    shoot: () => {sampleDuringMusic();audio.shoot();},
-    boom: () => { sampleDuringMusic(); audio.boom(); },
-    samPlay: number => { sampleDuringMusic(); audio.play(15, integer(number)); },
-    samPlayVoices: (mask, number, frequency = null) => { sampleDuringMusic(); audio.play(integer(mask), integer(number), frequency == null ? null : integer(frequency)); },
+    ...(omitted.includes('bell') ? {} : {
+      bell: (note=70) => { sampleDuringMusic(); audio.bell(integer(note)); }
+    }),
+    ...(omitted.includes('noise-effects') ? {} : {
+      shoot: () => {sampleDuringMusic();audio.shoot();},
+      boom: () => { sampleDuringMusic(); audio.boom(); }
+    }),
+    ...(omitted.includes('sample-playback') ? {} : {
+      samPlay: number => { sampleDuringMusic(); audio.play(15, integer(number)); },
+      samPlayVoices: (mask, number, frequency = null) => { sampleDuringMusic(); audio.play(integer(mask), integer(number), frequency == null ? null : integer(frequency)); }
+    }),
     samStop: (mask = 15) => { sampleDuringMusic(); audio.stop(integer(mask)); },
     ledOn: () => audio.filter(true),
     ledOff: () => audio.filter(false),
@@ -7265,6 +7321,67 @@
     advance(); mask = 0; initialized = false; initialize();
   }
   return {begin,advance,cancel,reset,activate(bits){mask|=bits&15;},snapshot(synchronize = true){if(synchronize)advance();return {seed,pointer,mask,started,lastField,wave:wave.slice(),volumes:volumes.slice(),beam};}};
+};
+  const prepareBell = function prepareBell(note, clock, options, levels) {
+  const hz = options.vblHz == null ? 50 : options.vblHz, rate = 44100;
+  const now = options.fieldTime ? options.fieldTime() : 0;
+  if (!Number.isFinite(hz) || hz <= 0 || hz > 1000 || !Number.isFinite(now) || now < 0) throw new Error('Unsupported Bell timing');
+  const phase = now - Math.floor(now), volumes = [0]; let fixed = 0;
+  // Music.s: default square wave 1, Bell note 70, EnvBell 1/64,4/40,25/0.
+  for (const [steps, goal] of [[1,64],[4,40],[25,0]]) {
+    const delta = Math.trunc((((56 * goal) >> 6) - (fixed >> 16)) * 256 / steps) * 256;
+    for (let i = 0; i < steps; i++) { fixed += delta; volumes.push(fixed >> 16); }
+    fixed &= 0xffff0000;
+  }
+  const notes = [0, 0, 0, 33, 35, 37, 39, 41, 44, 46, 49, 52, 55, 58, 62, 65, 69, 73, 78, 82, 87, 92, 98, 104, 110, 117, 123, 131, 139, 147, 156, 165, 175, 185, 196, 208, 220, 233, 247, 262, 277, 294, 311, 330, 349, 370, 392, 415, 440, 466, 494, 523, 554, 587, 622, 659, 698, 740, 784, 830, 880, 932, 988, 1046, 1109, 1175, 1245, 1319, 1397, 1480, 1568, 1661, 1760, 1865, 1986, 2093, 2217, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3952, 4186, 4435, 4699, 4978, 5274, 5588, 5920, 6272, 6645, 7040, 7459, 7902, 8372];
+  const sampleLength=[256,256,128,64,32,16,8,4,4][Math.floor((note+2)/12)];
+  const initial = levels.slice(), period = Math.max(124, Math.floor(clock / (sampleLength * notes[note+2])));
+  const job = { started: Math.floor(now), initial, volumes, mask: 15 };
+  function event(voice, filterEnabled) {
+    const length = Math.ceil((31 - phase) * rate / hz), data = new Float32Array(length);
+    for (let i = 0; i < length; i++) {
+      const field = Math.floor(phase + i * hz / rate), sample = Math.floor(i * clock / (rate * period)) % sampleLength;
+      data[i] = (sample < sampleLength/2 ? 127 : -127) / 128 * (field === 0 ? initial[voice] : volumes[Math.min(30, field)]) / 64;
+    }
+    return { type: 'play', effect: 'bell', mask: 1 << voice, period, nativeRate: clock / period, rate, volume: 64, loopMask: 0, filterEnabled,
+      sample: { bank: 0, number: 0, name: 'Bell    ', frequency: rate, length, data, format: 'float32' } };
+  }
+  return { job, event };
+};
+  const createSamplePlayer = function createSamplePlayer(banks, state, clock, command) {
+  function sample(number) {
+    const bank = banks.get(state.bank);
+    if (!bank || bank.type !== 'data' || typeof bank.name !== 'string' || bank.name.slice(0, 4) !== 'Samp') throw new Error('Sample bank not found');
+    const data = bank.data;
+    const bounds = (offset, size) => {
+      if (!Number.isSafeInteger(offset) || offset < 0 || size < 0 || offset > data.length - size) throw new Error('Truncated sample bank');
+    };
+    const word = offset => { bounds(offset, 2); return data[offset] * 256 + data[offset + 1]; };
+    const long = offset => word(offset) * 65536 + word(offset + 2);
+    const count = word(0), tableEnd = 2 + count * 4;
+    bounds(0, tableEnd);
+    if (number < 1 || number > count) throw new Error('Sample not defined');
+    const offset = long(2 + (number - 1) * 4);
+    if (!offset) throw new Error('Sample not defined');
+    if (offset < tableEnd || offset % 2) throw new Error('Invalid sample record offset');
+    bounds(offset, 14);
+    const frequency = word(offset + 8), length = long(offset + 10);
+    if (!frequency || !length || length % 2 || length > 16 * 1024 * 1024) throw new Error('Unsupported sample frequency/length');
+    bounds(offset + 14, length);
+    return { bank: state.bank, number, name: String.fromCharCode(...data.subarray(offset, offset + 8)),
+      frequency, length, data: data.slice(offset + 14, offset + 14 + length) };
+  }
+  function play(mask, number, frequency = null) {
+    const selected = sample(number);
+    if (frequency != null && frequency <= 500) throw new Error('Sam Play frequency must exceed 500 Hz');
+    frequency = frequency == null ? selected.frequency : frequency;
+    const period = Math.max(124, Math.floor(clock / frequency));
+    if (!Number.isFinite(frequency) || !Number.isInteger(period) || period > 65535) throw new Error('Unsupported sample frequency');
+    // Mark before dispatch so a partially failing host is silenced by the driver.
+    command({ type: 'play', mask: mask & 15, sample: selected, period, rate: clock / period,
+      volume: 56, loopMask: state.loopMask, filterEnabled: state.filterEnabled }, 'sample');
+  }
+  return { sample, play };
 };
   const threeDFactory = function createThreeD({ read, display, integer, resolve = value => value }) {
   const models = new Map(), objects = new Map();
@@ -8018,13 +8135,15 @@
     moving(number) { retire(); const c=channels.get(number); return !!(c && (c.move || c.play)); },
     playSettings(speed,direction) { for(const c of channels.values()) {if(speed!=null)c.locals[0]=speed;if(direction!=null)c.locals[1]=direction;} }, usesBank:bank=>[...channels.values()].some(c=>c.play && c.play.movement.bank===bank), freeze(number = null) { for (const [id,c] of channels) if (number == null || id === number) c.enabled = false; }, step, retire, removeTarget, randomState:()=>Object.freeze({seed:randomSeed}), clear:()=>{channels.clear();animations.clear();}, snapshot };
 };
-  const audioFactory = function createAudio(banks, options = {}) {
+  const audioFactory = function createAudio(banks, options = {}, omitted = []) {
+  const noiseEnabled = !omitted.includes('noise-effects');
   const standard = options.standard || 'PAL';
   if (!['PAL', 'NTSC'].includes(standard)) throw new Error('Unsupported audio standard');
   const clock = standard === 'PAL' ? 3546895 : 3579545;
   const state = { bank: 5, loopMask: 0, filterEnabled: true };
   let noise = null, bellJob = null;
   function boomEngine() {
+    if (!noiseEnabled) throw new Error('Noise effects omitted from minimal runtime');
     if (!noise) {
       const factory = typeof boomFactory === 'function' ? boomFactory : globalThis.AMOS_BOOM;
       if (typeof factory !== 'function') throw new Error('Boom renderer is unavailable: load lib/amos/boom.js');
@@ -8073,28 +8192,6 @@
     try { notify(event); }
     finally { if (event.type === 'stop') { activeMask &= ~(event.mask & 15); trackerMask &= ~(event.mask & 15); effectMask &= ~(event.mask & 15); } }
   }
-  function sample(number) {
-    const bank = banks.get(state.bank);
-    if (!bank || bank.type !== 'data' || typeof bank.name !== 'string' || bank.name.slice(0, 4) !== 'Samp') throw new Error('Sample bank not found');
-    const data = bank.data;
-    const bounds = (offset, size) => {
-      if (!Number.isSafeInteger(offset) || offset < 0 || size < 0 || offset > data.length - size) throw new Error('Truncated sample bank');
-    };
-    const word = offset => { bounds(offset, 2); return data[offset] * 256 + data[offset + 1]; };
-    const long = offset => word(offset) * 65536 + word(offset + 2);
-    const count = word(0), tableEnd = 2 + count * 4;
-    bounds(0, tableEnd);
-    if (number < 1 || number > count) throw new Error('Sample not defined');
-    const offset = long(2 + (number - 1) * 4);
-    if (!offset) throw new Error('Sample not defined');
-    if (offset < tableEnd || offset % 2) throw new Error('Invalid sample record offset');
-    bounds(offset, 14);
-    const frequency = word(offset + 8), length = long(offset + 10);
-    if (!frequency || !length || length % 2 || length > 16 * 1024 * 1024) throw new Error('Unsupported sample frequency/length');
-    bounds(offset + 14, length);
-    return { bank: state.bank, number, name: String.fromCharCode(...data.subarray(offset, offset + 8)),
-      frequency, length, data: data.slice(offset + 14, offset + 14 + length) };
-  }
   function selectBank(number) {
     if (!Number.isInteger(number) || number < 1 || number > 16) throw new Error('Invalid Sam Bank number');
     // Original InSamBank selects a number; validation happens in GetSam/play.
@@ -8109,73 +8206,50 @@
   function filter(enabled) {
     notify({ type: 'filter', enabled }); state.filterEnabled = enabled;
   }
-  function play(mask, number, frequency = null) {
-    const selected = sample(number);
-    if (frequency != null && frequency <= 500) throw new Error('Sam Play frequency must exceed 500 Hz');
-    frequency = frequency == null ? selected.frequency : frequency;
-    const period = Math.max(124, Math.floor(clock / frequency));
-    if (!Number.isFinite(frequency) || !Number.isInteger(period) || period > 65535) throw new Error('Unsupported sample frequency');
-    // Mark before dispatch so a partially failing host is silenced by the driver.
-    command({ type: 'play', mask: mask & 15, sample: selected, period, rate: clock / period,
-      volume: 56, loopMask: state.loopMask, filterEnabled: state.filterEnabled }, 'sample');
-  }
   function stop(mask = 15) {
     mask &= 15;
     command({ type: 'stop', mask });
   }
-  return { state, sample, selectBank, loop, filter, play, stop, command,
-    prepareDefault() { boomEngine(); },
-    resetDefault() {
-      const engine = boomEngine();
-      state.bank = 5; state.loopMask = 0;
-      stop(15); levels.fill(56); engine.reset();
-      loop(false, 15);
-    },
-    bell(note = 70) {
-      if(!Number.isInteger(note) || note<0 || note>96)throw Error('Bell note must be 0..96');
-      if(!note){stop(15);return;}
-      syncBoom();
-      const hz = options.vblHz == null ? 50 : options.vblHz, rate = 44100;
-      const now = options.fieldTime ? options.fieldTime() : 0;
-      if (!Number.isFinite(hz) || hz <= 0 || hz > 1000 || !Number.isFinite(now) || now < 0) throw new Error('Unsupported Bell timing');
-      const phase = now - Math.floor(now), volumes = [0]; let fixed = 0;
-      // Music.s: default square wave 1, Bell note 70, EnvBell 1/64,4/40,25/0.
-      for (const [steps, goal] of [[1,64],[4,40],[25,0]]) {
-        const delta = Math.trunc((((56 * goal) >> 6) - (fixed >> 16)) * 256 / steps) * 256;
-        for (let i = 0; i < steps; i++) { fixed += delta; volumes.push(fixed >> 16); }
-        fixed &= 0xffff0000;
-      }
-      const notes = [0, 0, 0, 33, 35, 37, 39, 41, 44, 46, 49, 52, 55, 58, 62, 65, 69, 73, 78, 82, 87, 92, 98, 104, 110, 117, 123, 131, 139, 147, 156, 165, 175, 185, 196, 208, 220, 233, 247, 262, 277, 294, 311, 330, 349, 370, 392, 415, 440, 466, 494, 523, 554, 587, 622, 659, 698, 740, 784, 830, 880, 932, 988, 1046, 1109, 1175, 1245, 1319, 1397, 1480, 1568, 1661, 1760, 1865, 1986, 2093, 2217, 2349, 2489, 2637, 2794, 2960, 3136, 3322, 3520, 3729, 3952, 4186, 4435, 4699, 4978, 5274, 5588, 5920, 6272, 6645, 7040, 7459, 7902, 8372];
-      const sampleLength=[256,256,128,64,32,16,8,4,4][Math.floor((note+2)/12)];
-      const initial = levels.slice(), period = Math.max(124, Math.floor(clock / (sampleLength * notes[note+2])));
-      bellJob = { started: Math.floor(now), initial, volumes, mask: 15 };
-      const generation = ++effectGeneration;
-      for (let voice = 3; voice >= 0; voice--) {
-        if (generation !== effectGeneration) break;
-        const length = Math.ceil((31 - phase) * rate / hz), data = new Float32Array(length);
-        for (let i = 0; i < length; i++) {
-          const field = Math.floor(phase + i * hz / rate), sample = Math.floor(i * clock / (rate * period)) % sampleLength;
-          data[i] = (sample < sampleLength/2 ? 127 : -127) / 128 * (field === 0 ? initial[voice] : volumes[Math.min(30, field)]) / 64;
+  return { state, selectBank, loop, filter, stop, command,
+    ...(omitted.includes('sample-playback') ? {} : createSamplePlayer(banks, state, clock, command)),
+    ...(omitted.includes('bell') ? {} : {
+      bell(note = 70) {
+        if(!Number.isInteger(note) || note<0 || note>96)throw Error('Bell note must be 0..96');
+        if(!note){stop(15);return;}
+        syncBoom();
+        const bell = prepareBell(note, clock, options, levels);
+        bellJob = bell.job;
+        const generation = ++effectGeneration;
+        for (let voice = 3; voice >= 0; voice--) {
+          if (generation !== effectGeneration) break;
+          command(bell.event(voice, state.filterEnabled), 'effect');
         }
-        command({ type: 'play', effect: 'bell', mask: 1 << voice, period, nativeRate: clock / period, rate, volume: 64, loopMask: 0, filterEnabled: state.filterEnabled,
-          sample: { bank: 0, number: 0, name: 'Bell    ', frequency: rate, length, data, format: 'float32' } }, 'effect');
       }
-    },
-    boom() {
-      const engine = boomEngine();
-      syncBoom();
-      const generation = ++effectGeneration, events = engine.begin(levels);
-      for (const event of events) {
-        if (generation !== effectGeneration) break;
-        command({ ...event, filterEnabled: state.filterEnabled }, 'effect');
-      }
-    },
-    shoot() {
-      const engine = boomEngine(); syncBoom();
-      const generation = ++effectGeneration, events = engine.begin(levels, 'shoot');
-      for(const event of events) {if(generation!==effectGeneration)break;command({...event,filterEnabled:state.filterEnabled},'effect');}
-    },
-    noiseState() { const engine = boomEngine(); syncBoom(); return engine.snapshot(false); },
+    }),
+    ...(noiseEnabled ? {
+      prepareDefault() { boomEngine(); },
+      resetDefault() {
+        const engine = boomEngine();
+        state.bank = 5; state.loopMask = 0;
+        stop(15); levels.fill(56); engine.reset();
+        loop(false, 15);
+      },
+      boom() {
+        const engine = boomEngine();
+        syncBoom();
+        const generation = ++effectGeneration, events = engine.begin(levels);
+        for (const event of events) {
+          if (generation !== effectGeneration) break;
+          command({ ...event, filterEnabled: state.filterEnabled }, 'effect');
+        }
+      },
+      shoot() {
+        const engine = boomEngine(); syncBoom();
+        const generation = ++effectGeneration, events = engine.begin(levels, 'shoot');
+        for(const event of events) {if(generation!==effectGeneration)break;command({...event,filterEnabled:state.filterEnabled},'effect');}
+      },
+      noiseState() { const engine = boomEngine(); syncBoom(); return engine.snapshot(false); }
+    } : {}),
     silence() { if (activeMask) stop(15); } };
 };
   const modReaderFactory = function readMod(bytes) {

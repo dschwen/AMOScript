@@ -1,15 +1,15 @@
 'use strict';
 module.exports=async function interfaceChannelsProbe(page){
   const Transpiler=require('../../lib/Transpiler'),startup=require('./interfaceStartup'),{binary,token:t,integer:n,text,identifier:v}=require('./tokens');
-  const cases=[['Communication.AMOS',379,40],['Editing_Zones.AMOS',586,29],['Sliders.AMOS',883,52]].map(([name,length,instructions])=>({name,length,instructions,source:new Transpiler(startup.channelPrefix(name)).toModule()}));
+  const cases=[['Communication.AMOS',379,40],['Editing_Zones.AMOS',586,29],['Sliders.AMOS',883,52]].map(([name,length,instructions])=>({name,length,instructions,source:new Transpiler(startup.channelPrefix(name)).toModule({runtime:'minimal'})}));
   const access=name=>[t(name),t('('),n(1),t(','),n(name==='Vdialog'?0:1),t(')')];
   cases.push({name:'Compiled Vdialog numeric and string transfer',length:3,instructions:1,system:true,source:new Transpiler(binary([
     [t('Resource Screen Open'),n(0),t(','),n(640),t(','),n(200),t(','),n(0)],
     [t('Cls'),n(0)],[t('Dialog Open'),n(1),t(','),text('EX;')],
     [...access('Vdialog'),t('='),n(42)],[...access('Vdialog$'),t('='),text('READY')],
     [v('N'),t('='),...access('Vdialog')],[v('S',6,2),t('='),...access('Vdialog$')],[t('Wait Key')]
-  ])).toModule()});
-  cases.push({name:'Sliders.AMOS through Array',length:883,instructions:52,arrays:true,source:new Transpiler(startup.arrayPrefix()).toModule()});
+  ])).toModule({runtime:'minimal'})});
+  cases.push({name:'Sliders.AMOS through Array',length:883,instructions:52,arrays:true,source:new Transpiler(startup.arrayPrefix()).toModule({runtime:'minimal'})});
   return page.evaluate(({cases,asset,clockSource,gpuSources})=>{
     const make=source=>new Function('return ('+source+');')(),check=(value,message)=>{if(!value)throw Error(message);};
     const model=make(gpuSources.model)(),createGpu=make(gpuSources.renderer)(model,make(gpuSources.sprites)(),make(gpuSources.resources)(model),make(gpuSources.shaders),make(gpuSources.layout));

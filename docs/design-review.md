@@ -7,7 +7,7 @@ VBL wakes and input. Both display backends consume the same snapshot for
 windowed screens. That separation lets us change how often we compute a value
 without changing when the AMOS program observes it.
 
-The measurements below compare the working tree with `b1d3c59` on Node
+The initial measurements compare `3c57604` with `b1d3c59` on Node
 v24.22.2, Linux x64, Ryzen 7 5700X. The tests use repository fixtures and
 synthetic data. Timings vary with machine load.
 
@@ -53,7 +53,7 @@ These measurements use default page settings with only `programs` and
 with the rendering changes. Adding the second program now costs 677 bytes
 in that build. Savings depend on the ratio of code to assets. The bundled
 [limited demo](../demos/asm-game.html) with its linked main program went from
-3,570,020 to 2,996,863 bytes. This works independently of the planned
+3,570,020 to 2,996,863 bytes. This works independently of the
 [selective runtime](minimal-runtime-plan.md).
 
 ### Preparing and rendering a frame
@@ -109,40 +109,70 @@ snapshot measurements on this scene were inconclusive. These measurements
 exclude VM execution, browser drawing, GPU uploads and presentation. Use
 browser profiling to measure end-to-end frame time.
 
-## Recommended next changes
+## Follow-up to the review
 
-1. **Define supported modes in one place before adding AGA.** The CPU
-   `prepare` and WebGL `validate` functions repeat the same plane-count,
-   register, window and palette rules. A change to one mask can leave a
-   snapshot accepted by only one backend. Share a pure mode decoder and
-   validation cases, while retaining independent pixel resolution, GPU
-   capability checks and the CPU trace's failing x coordinate. Keep structural
-   snapshot validation separate so tools can inspect unsupported modes.
-2. **Measure snapshot copies and copper execution on a game replay.**
-   The interpreter publishes a copy, the bridge attaches sprite rows and
-   publishes another copy, then WebGL retains its own restoration source.
-   With default chip memory that is three 2 MiB chip copies per display update
-   before line tables. Try applying sprites to a private frame before the first
-   publication. Test callbacks retaining frame references, interlace, failed
-   uploads, swaps and context restoration before removing any ownership copy.
-   Never use display.version alone to skip reads of exposed pixel arrays.
-3. **Record runtime requirements during lowering.** Expression operations
-   already become JavaScript strings inside the lowerer. A later pass cannot
-   reliably infer the required helpers from those strings. Record feature IDs
-   when resolving commands and expressions, then union them across linked
-   factories. Start with a report and one isolated subsystem. The large
-   [operations factory](../lib/amos/operations.js) exposes methods and lifecycle
-   callbacks together, which keeps many helpers reachable during minification.
-4. **Profile dispatch independently of display work.** The driver checks
-   tracker, music, palette, AMAL and menu work at instruction boundaries.
-   Reuse [the optimizer benchmark](../tools/benchmark_optimizer.js) before
-   widening scalar blocks. Any new fast path must preserve error recovery,
-   completed-instruction counts, host reentry and waits. Increasing dispatch
-   throughput can change the speed of CPU-bound loops in games without waits.
-5. **Reduce repeated work in generated-page checks.** The gallery test
-   [builds the entire catalogue four times](../test/browser-demos.test.js)
-   to exercise missing, clean and stale output. Separate output comparison from
-   generation. Test missing and stale files with a small temporary fixture and
-   keep one complete deterministic comparison in `npm run check:generated`.
-   This would also isolate failures caused by the generator from failures in
-   the filesystem checks. Keep the downloadable pages self-contained.
+### Shared mode checks and snapshot ownership
+
+The [frame model](../lib/display/model/frameState.js) now separates wire-format
+validation from the narrower set of modes both renderers can draw. Its
+`renderLines` function checks the OCS/ECS registers and palette and decodes
+each row's enabled window, pixel width and odd/even scroll offsets once.
+The CPU retains its per-pixel fetch diagnostics. WebGL still checks texture
+limits and the last fetch for every active plane before any upload. The
+[GPU probe](../test/helpers/webglRendererProbe.js) checks rejection by both
+backends and preservation of the previous frame for ten invalid render inputs.
+[AGA](aga-rendering-plan.md) remains a separate milestone.
+
+The [copper interpreter](../lib/display/copper/interpreter.js) used to publish
+a snapshot before the bridge added sprites, forcing the bridge to copy it
+again. It now copies chip RAM once before the sprite callback can re-enter
+the display. The callback can populate the scratch tables. After validation,
+publication copies those tables once, so retaining callback references cannot
+alter the published frame. This saves a 2 MiB chip copy per copper snapshot
+at the default chip size, plus a copy of the line tables. WebGL still retains
+its own restoration copy. The bridge still reads exposed physical pixels.
+
+The [second benchmark](benchmarks/display-3c57604.json) compares this change
+with `3c57604` in a fresh paired run. All 16 output hashes matched. Compare
+values within each pair as machine load varied between runs.
+
+| Scene | Snapshot before → after, ms | CPU render before → after, ms | Canvas frame before → after, ms |
+|---|---:|---:|---:|
+| 320×256, 32 colours | 3.16 → 2.83 | 3.45 → 2.31 | 7.07 → 4.90 |
+| 640×256, 16 colours | 3.45 → 2.54 | 5.69 → 3.66 | 9.74 → 7.00 |
+| 320×256, HAM6 | 3.66 → 2.60 | 4.85 → 3.50 | 8.53 → 6.87 |
+| Roller II, level 1 | 4.13 → 3.38 | 5.87 → 4.44 | 9.25 → 8.53 |
+
+### Dispatch and packaging
+
+Running `node tools/benchmark_optimizer.js` on the same Node version yielded
+[these measurements](benchmarks/optimizer-node24.json). Scalar batching
+covered 1,838,678 of 2,000,000 instructions in the synthetic loop and reduced
+median time from 317.17 to 90.97 ms. The Roller II replay executed one block
+of two instructions out of 577,987 instructions. Its median times were
+320.50 and 321.14 ms. Keep dispatch unchanged until a profile identifies
+which instruction boundaries can safely skip checks during active jobs.
+Clock, recovery, host callbacks and completed-instruction counts must agree.
+
+The [runtime inventory](minimal-runtime-plan.md#direct-extension-report)
+collects extension calls and selected core methods during lowering across
+all linked factories. The
+[selective build](runtime-packaging.md#minimal-bundles) uses this inventory
+to omit AMOS 3D, five independent AMCAF groups, menus, Interface, array
+references, resource screens and six audio groups. Standard Track Play
+and AMCAF playback share one MOD reader. Voice state, scheduled updates
+and cleanup stay in the core. A bundle without menus can also drop
+the duplicate table of procedure descriptors for graphical callbacks. The page
+builder uses the same selection to include the PCM stream adapter. The
+compiler can emit the page's linked factories and report adapter requirements
+in one traversal. Other families remain available until their implicit
+dependencies are covered.
+
+### Gallery verification
+
+The [gallery filesystem test](../test/browser-demos.test.js) now exercises
+missing, clean and stale output with three small files through the same
+comparison function as the generator. This removes four catalogue builds
+from that test. The full catalogue checks still cover preview links and
+script syntax. `npm run check:generated` regenerates and compares every
+expected output without writing to the working tree.

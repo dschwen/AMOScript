@@ -22,6 +22,15 @@ function loadAssets(filename, prefix = '') {
   }
   return assets;
 }
+function linkedTargets(programs) {
+  const targets = new Map();
+  for (const [name, bytes] of Object.entries(programs)) {
+    const key = name.replace(/\\/g, '/').toLowerCase();
+    if (targets.has(key)) throw Error('Duplicate linked program name: ' + name);
+    targets.set(key, Buffer.from(bytes, 'base64'));
+  }
+  return targets;
+}
 function sharedRuntimeParts(){
   const core=Transpiler.runtimeSource();
   const adapters=['browser','fullscreen','webAudio','webAudioStream','browserAudio','files'].map(name=>'(function(){\n'+fs.readFileSync(path.join(root,'lib/amos',name+'.js'),'utf8')+'\n})();').join('\n');
@@ -59,14 +68,8 @@ function buildGamePage(source, { extensions = {}, systemInfo = null, title = 'AM
   const speedOptions = speedScales.map(scale => `<option value="${scale}"${scale === slowdown ? ' selected' : ''}>Speed: ${Math.round(100 / scale)}%</option>`).join('');
   const fireLabel = [...new Set(fire.map(code => /^Control(?:Left|Right)$/.test(code) ? 'Ctrl' : /^Key[A-Z]$/.test(code) ? code.slice(3) : code))].join('/');
   const compiler = new Transpiler(source, { extensions });
-  const targets = new Map();
-  for (const [name, bytes] of Object.entries(programs)) {
-    const key = name.replace(/\\/g, '/').toLowerCase();
-    if (targets.has(key)) throw Error('Duplicate linked program name: ' + name);
-    targets.set(key, Buffer.from(bytes, 'base64'));
-  }
-  const compiled = compiler.toLinkedModule(targets, { optimize, debug, runtime });
-  const amcafAudio = Object.values(compiler.extensions).includes('amcaf-1.50beta4');
+  const targets = linkedTargets(programs);
+  const { source: compiled, amcaf, amcafAudio } = compiler.buildLinkedModule(targets, { optimize, debug, runtime });
   const scripts = runtime==='shared'?'<script src="libamoscript.js"></script>':['browser', 'fullscreen', 'webAudio', ...(amcafAudio?['webAudioStream']:[]), 'browserAudio', 'files'].map(name => packScript(fs.readFileSync(path.join(root, 'lib/amos', `${name}.js`), 'utf8'))).join('\n');
   const model = require('../lib/display/model/frameState').createFrameStateModel;
   const sprites = require('../lib/display/reference/sprites').createSpriteModel;
@@ -76,7 +79,7 @@ function buildGamePage(source, { extensions = {}, systemInfo = null, title = 'AM
   const initialization = `${runtime==='shared'?`if(!globalThis.AMOS_PAGE||AMOS_PAGE.id!==${json(sharedRuntimeParts().id)}){document.getElementById('game-status').textContent='Missing or incompatible libamoscript.js. Keep the matching runtime beside this HTML file.';throw Error('Missing or incompatible libamoscript.js');}`:''}const { create, linked } = (() => { const module = { exports: {} };\n${compiled}\nreturn module.exports; })();
 ${runtime==='shared'?'const createRenderer = AMOS_PAGE.createRenderer;':`const model = (${model})(); const sprites = (${sprites})();
 const createRenderer = (${rendererFactory})(model, sprites, (${resources})(model), (${shaders}), (${layout}));`}
-${runtime==='shared'?'AMOS_PAGE.install':`(${require('./gamePageRuntime')})`}(create, JSON.parse(${json(JSON.stringify(assets))}), createRenderer, ${port}, ${json(fire)}, ${debug}, ${runtime==='shared'?'AMOS_PAGE.installUI':`(${require('./gamePageUI')})`}, linked, ${json(initialMouse)}, ${json({ renderer, touch, ...(amcafAudio?{amcafAudio:true}:{}), ...(systemInfo == null ? {} : { systemInfo }), diskFonts: fonts, stopOnUnlinkedRun, directories, restartFromEntry, entryFiles, gamePorts })});`;
+${runtime==='shared'?'AMOS_PAGE.install':`(${require('./gamePageRuntime')})`}(create, JSON.parse(${json(JSON.stringify(assets))}), createRenderer, ${port}, ${json(fire)}, ${debug}, ${runtime==='shared'?'AMOS_PAGE.installUI':`(${require('./gamePageUI')})`}, linked, ${json(initialMouse)}, ${json({ renderer, touch, ...(amcaf ? { amcafInput: true, amcafAudio } : {}), ...(systemInfo == null ? {} : { systemInfo }), diskFonts: fonts, stopOnUnlinkedRun, directories, restartFromEntry, entryFiles, gamePorts })});`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${html(title)}</title>
 <style>body{font:16px system-ui,sans-serif;max-width:64rem;margin:1.5rem auto;padding:0 1rem;background:#101721;color:#eef2f6}button,select{font:inherit;padding:.6rem;margin:.3rem}button{cursor:pointer}#play-game{display:block;background:#c71920;color:white;border:0;border-radius:.6rem;padding:1.1rem 2.5rem;font-size:2rem;font-weight:800}canvas{display:block;image-rendering:pixelated;max-width:100%;border:0}#game-status{font-size:.9rem}h1{font-size:1.5rem}summary{cursor:pointer}body[data-playing=true] #play-game{font-size:1rem;padding:.7rem 1.3rem}#game-surface{background:#05080c;border-radius:8px;overflow:hidden}</style></head><body>
@@ -107,4 +110,4 @@ function main(args) {
   require('../lib/writeArtifacts')(output,bundle.html,bundle.files);
 }
 if (require.main === module) try { main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; }
-module.exports = { buildGamePage, buildGameBundle, buildRuntimeLibrary, loadAssets };
+module.exports = { buildGamePage, buildGameBundle, buildRuntimeLibrary, loadAssets, linkedTargets };

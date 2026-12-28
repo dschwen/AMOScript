@@ -4,6 +4,8 @@
 
 9/12 original programs compile. The working pages include the controller monitor, Bzoom animation, fonts, two file utilities, quick maths and both Protracker interfaces. Other programs have explicit compile-blocker pages. Sources and restored original data files are under examples/AMCAF; builds select AMCAF 1.50beta4 in slot 8.
 
+Playable examples use a minimal bundled runtime. Each page includes the AMCAF helpers it needs, with all assets loaded locally.
+
 ## Try the working examples
 
 [FileRequester — original graphical file browser](https://htmlpreview.github.io/?https://github.com/dschwen/AMOScript/blob/master/demos/amcaf-example-filerequester.html): open Data, select a file and click Load, then answer the two original confirmation dialogs. Abort also reaches those dialogs. The screen-to-back gadget exposes a Return to AMOS button on the page.

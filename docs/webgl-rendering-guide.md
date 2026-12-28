@@ -86,6 +86,12 @@ Supported chip images contain 512 KiB, 1 MiB or 2 MiB. Metadata specifies the
 native output width, field-line count, sampling grid, pixel aspect, video rate,
 origin and optional interlace field.
 
+For copper-backed frames the interpreter copies chip RAM before asking the
+sprite writer to complete the line tables. A nested display update during
+that callback can repack the live chip image without changing the frame
+being captured. The interpreter validates and copies the completed tables
+before publishing the snapshot.
+
 The important point is that registers and palettes are stored **per line**.
 The shader does not assume a single resolution, palette or plane address for
 the whole picture.
@@ -153,9 +159,12 @@ Bits are read most significant first. Negative source bits contribute zero,
 without reading before the plane pointer. Signed window origins preserve their
 sampling phase when a view is clipped at the left edge.
 
-Before drawing, JavaScript validates the snapshot and the maximum required
-fetch address for each active plane/line. The shader is not allowed to turn
-an invalid chip address into a clamped texture read that merely looks plausible.
+Both renderers use [`renderLines`](../lib/display/model/frameState.js) to
+check mode, register, window and palette restrictions and decode the sampling
+width and scroll offsets for each row. The snapshot codec can still inspect
+unsupported modes. WebGL checks texture limits and the maximum required fetch
+address for each active plane and line before upload. The CPU checks each
+read as it occurs so a bad address can be traced to an exact output pixel.
 
 This pass produces indices, not RGB. The distinction is useful for dual
 playfields, EHB, HAM and sprite/playfield priority, which need the original bits.

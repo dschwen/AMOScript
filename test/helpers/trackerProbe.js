@@ -154,7 +154,7 @@ module.exports = async function trackerProbe(page) {
   }, {moduleBytes:require('fs').readFileSync(require('path').join(__dirname,'../../examples/Roller2/music/mod.Roller_II_mus')).toString('base64'),
     readerSource:require('../../lib/amos/mod').toString(),trackerSource:require('../../lib/amos/tracker').toString(),hostSource:require('../../lib/amos/webAudio').createWebAudioHost.toString(),
     expectedNotes:require('./roller2NoteAudit')(require('fs').readFileSync(require('path').join(__dirname,'../../examples/Roller2/music/mod.Roller_II_mus'))).notes,
-    programSource:new(require('../../lib/Transpiler'))(require('./roller2Music')()).toModule(),
+    programSource:new(require('../../lib/Transpiler'))(require('./roller2Music')()).toModule({runtime:'minimal'}),
     sampleBank:require('fs').readFileSync(require('path').join(__dirname,'../../examples/Roller2/music/Roller_II_Samples.Abk')).toString('base64'),
     timerSource:require('./fakeTimers').createFakeTimers.toString()});
 };

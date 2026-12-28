@@ -2,7 +2,7 @@
 'use strict';
 module.exports=async function boomProbe(page){
   const fs=require('fs'),path=require('path'),{binary,word:w,token:t}=require('./tokens');
-  const source=new(require('../../lib/Transpiler'))(binary([[[w(0x4e),1,0,w(0x1d6)]],[[w(0x4e),1,0,w(0x74)]],[t('Wait Key')]])).toModule();
+  const source=new(require('../../lib/Transpiler'))(binary([[[w(0x4e),1,0,w(0x1d6)]],[[w(0x4e),1,0,w(0x74)]],[t('Wait Key')]])).toModule({runtime:'minimal'});
   const expected=require('../fixtures/audio/boom.json').cases[0],pcm=expected.voices.map(v=>fs.readFileSync(path.join(__dirname,'../fixtures/audio',v.file)).toString('base64'));
   return page.evaluate(async({source,pcm,expected,hostSource,sessionSource})=>{
     const compiled={exports:{}};new Function('module',source)(compiled);

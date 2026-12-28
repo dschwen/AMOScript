@@ -26,6 +26,15 @@ module.exports=async function(page,root){
  const info=await page.evaluate(()=>{const vars=requester.state.variables,a=vars.array_string_fil.values;for(const[index,text]of a)if(text.includes('mod.hawkeye\0')){const l=requester.state.locals,row=index-l.int_filoff-1;return{index,x:50,y:l.int_fy1+row*8+4,top:l.int_fy1+row*8+1};}throw Error('Hawkeye not listed');});
  const region=top=>page.evaluate(top=>{const a=requester.display.screen().pixels,out=[];for(let y=top;y<top+8;y++)out.push(...a.slice(y*640+8,y*640+612));return out;},top);
  const before=await region(info.top);await click(info.x,info.y);await page.waitForFunction(()=>requester.state.locals.string_f==='mod.hawkeye');assert.deepStrictEqual(await region(info.top),before.map(v=>v^3),'Native complement selection');assert(await parity());
- await button(4);await page.waitForFunction(()=>requester.state.variables.string_f==='data/mod.hawkeye');assert(await parity());await button(16);await page.waitForTimeout(80);await button(16);await page.waitForFunction(()=>requester.state.halted);assert.strictEqual(await page.locator('#game-viewport').getAttribute('data-source-error'),'');await page.evaluate(()=>AMOS_GAME_PAGE.dispose());
+ await button(4);
+ await page.waitForFunction(()=>requester.state.variables.string_f==='data/mod.hawkeye');
+ // The filename is assigned before REQUEST draws its buttons. Both dialogs
+ // reuse button 16, so wait for each option count and its input loop.
+ for(const count of [2,3]){
+  await page.waitForFunction(n=>requester.state.locals?.int_opt===n&&requester.state.location.line===742,count);
+  if(count===2)assert(await parity());
+  await button(16);
+ }
+ await page.waitForFunction(()=>requester.state.halted);assert.strictEqual(await page.locator('#game-viewport').getAttribute('data-source-error'),'');await page.evaluate(()=>AMOS_GAME_PAGE.dispose());
  console.log('AMCAF FileRequester passed: source device/directory listing, screen-to-back/foreground restore, pointer file selection, independent complement region, two confirmation dialogs, natural End and three GPU frames.');
 };

@@ -440,4 +440,8 @@ measured reductions](output-size.md) for API defaults, benchmarks and examples.
 
 Choose **Shared runtime** to emit an HTML page plus `libamoscript.js`, or
 **Full bundled runtime** for one file (the default). **Minimal bundled runtime**
-is planned and disabled for now. See [runtime options and selective bundling](runtime-packaging.md).
+also produces one file. It checks the main program and all linked programs
+to remove unused playback engines, sound effects, AMOS 3D, AMCAF, menu,
+Interface, array-reference and resource-screen helpers.
+Combine `--runtime minimal` with `--minify` for a smaller download.
+See [runtime options and selective bundling](runtime-packaging.md).

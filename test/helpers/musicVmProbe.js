@@ -43,7 +43,7 @@ module.exports = async function musicVmProbe(page) {
     const timer = setInterval(status, 20), hidden = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', hidden);
     globalThis.AMOS_MUSIC_VM_CLEANUP = async () => { pause(); disposed = true; clearInterval(timer); document.removeEventListener('visibilitychange', hidden); await sound.dispose(); return sound.status(); };
     return { traces, fades };
-  }, { sources: [false, true].map(won => new Transpiler(require('./roller2EndMusic')(won)).toModule()),
+  }, { sources: [false, true].map(won => new Transpiler(require('./roller2EndMusic')(won)).toModule({runtime:'minimal'})),
     banks: ['Over.mus', 'Ywon.mus'].map(name => fs.readFileSync(path.join(__dirname, '../../examples/Roller2/music', name)).toString('base64')),
     reference: require('../fixtures/roller2/music.json').banks, fakeTimers: require('./fakeTimers').createFakeTimers.toString(),
     audio: require('../../lib/amos/webAudio').createWebAudioHost.toString(), session: require('../../lib/amos/browserAudio').createBrowserAudioSession.toString() });

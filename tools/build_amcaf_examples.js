@@ -19,28 +19,30 @@ function buildAmcafExamples({source=path.join(root,'examples/AMCAF/AMCAF_Example
   const item={source:name,file,bytes:bytes.length,sha256:record.sha256,extensions,runtime:name==='FileRequester.AMOS'?'Original graphical directory/file selection, device aliases, confirmation dialogs and foreground restore with WebGL.':name==='GamePorts.AMOS'?'Original controller monitor, seven-button gamepads, labelled parallel/secondary-mouse simulations and Escape exit.':name==='BZoomAnimPlayer.AMOS'?'Original 42-frame ANIM, raw-bank continuation and doubled central crop loop with WebGL.':name==='Iff2Raw.AMOS'?'Original raw/ByteRun1 IFF conversion with prepared synchronous selections, uploads and byte-checked downloads.':name==='SamBankFixer.AMOS'?'Original sample-bank playback, key prompt, PCM-word fix and saved-file download.':name==='Fonts.AMOS'?'Original Iva/Print banks, declared AROS topaz-compatible host font, bank capture/restore and both key exits covered with WebGL.':name==='Protracker.AMOS'?'Original music interface, recovered 4 spirits playback, voice/volume/tempo controls, pause/resume and mouse exit covered with WebGL. The restored original packed tune drives the drum/text synchronization cues.':name==='Protracker2.AMOS'?'Original frequency meters, note trail, packed music and mouse exit covered with Canvas/WebGL.':name==='QsinCosArcSqr.AMOS'?'Original input loop, three mouse directions, double-buffer publication and Escape exit covered.':'Not yet verified in browser checks.'};
   const nav=`<nav><a href="${repository?github(index):index}">AMCAF examples</a> · <a href="${index}">Local catalogue</a></nav>`;
   try{
-   const module=new Transpiler(bytes,{extensions}).toModule({optimize:true});
+   const packaging = { runtime: 'minimal', optimize: true, extensions };
    const font= require('../examples/AMCAF/fonts/topaz-16.json');
    const diskFonts=name==='Fonts.AMOS'?[{...font,data:Uint8Array.from(Buffer.from(font.data,'base64'))}]:[];
-   let app=buildGamePage(bytes,{systemInfo:name==='FileRequester.AMOS'?{execVersion:39}:null,gamePorts:name==='GamePorts.AMOS',diskFonts,extensions,title:'AMCAF — '+name,assets,debug:true,optimize:true});
+   let app=buildGamePage(bytes,{systemInfo:name==='FileRequester.AMOS'?{execVersion:39}:null,gamePorts:name==='GamePorts.AMOS',diskFonts,...packaging,title:'AMCAF — '+name,assets,debug:true});
    if(['Protracker.AMOS','Fonts.AMOS','Iff2Raw.AMOS','SamBankFixer.AMOS','FileRequester.AMOS'].includes(name))app=app.replace('<option value="typing">','<option value="typing" selected>');
    if(name==='Fonts.AMOS')app=app.replace('<h1>','<p>This page supplies an AROS topaz-compatible 16-pixel font for the original named-font request. The Iva and Print fonts come from the original embedded banks. <a href="https://github.com/dschwen/AMOScript/blob/master/examples/AMCAF/fonts/README.md">Font source and APL 1.1 license</a>.</p><h1>');
    if(['Iff2Raw.AMOS','SamBankFixer.AMOS'].includes(name)){const kind=name==='Iff2Raw.AMOS'?'iff':'sample',fixture=require('../test/helpers/amcafUtilityFixtures')[kind==='iff'?'picture':'sample']();app=app.replace('</body>',`<script>(${require('./amcafUtilityPage').toString()})(${JSON.stringify(kind)},${JSON.stringify({name:kind==='iff'?'sample.iff':'sample.abk',data:fixture.input.toString('base64')})});</script></body>`);}
    if(name==='GamePorts.AMOS')app=app.replace('</body>',`<script>(${require('./amcafGamePortsPage').toString()})();</script></body>`);
    outputs.set(file,app.replace('<h1>',nav+`<p>Original AMCAF example. ${escape(item.runtime)} Compilation and runtime compatibility are reported separately. Select Keyboard: Typing for text prompts.</p><h1>`));
-   if(modules)outputs.set(slug+'.module.js',module);
+   if(modules)outputs.set(slug+'.module.js',new Transpiler(bytes,{extensions}).toModule(packaging));
    item.compiled=true;
   }catch(error){item.compiled=false;item.runtime='Not executed: compilation blocked.';item.error=error.message;outputs.set(file,document(name,nav+`<h1>${escape(name)}</h1><p>This original example does not compile yet. Its source is retained unchanged and its current first blocker is shown below.</p><pre>${escape(item.error)}</pre><p>See the <a href="${repository?'https://github.com/dschwen/AMOScript/blob/master/docs/amcaf-examples.md':'../../docs/amcaf-examples.md'}">compatibility plan</a> for remaining command families and assets.</p>`));}
   programs.push(item);
  }
  if(repository)outputs.set('amcaf-drums.html',buildGamePage(require('../test/helpers/amcafDrumsProgram')(),{title:'AMCAF drum animation harness',debug:true,optimize:true}).replace('<h1>','<p>Silent animation harness: six original Protracker1 drum strings and its embedded sprite bank, with a synthetic scheduler. This separate harness supplies synthetic triggers rather than playing the music.</p><h1>'));
- if(repository)outputs.set('amcaf-hawkeye.html',buildGamePage(require('../test/helpers/amcafHawkeyeProgram')(),{extensions,title:'AMCAF — Hawkeye music harness',assets,debug:true,optimize:true}));
+ if(repository)outputs.set('amcaf-hawkeye.html',buildGamePage(require('../test/helpers/amcafHawkeyeProgram')(),{extensions,runtime:'minimal',title:'AMCAF — Hawkeye music harness',assets,debug:true,optimize:true}));
  const count=programs.filter(p=>p.compiled).length;
  outputs.set(index,`# Original AMCAF examples
 
 ${link('Demo gallery',repository?'index.md':github('index.md'))}
 
 ${count}/${programs.length} original programs compile. The working pages include the controller monitor, Bzoom animation, fonts, two file utilities, quick maths and both Protracker interfaces. Other programs have explicit compile-blocker pages. Sources and restored original data files are under examples/AMCAF; builds select AMCAF 1.50beta4 in slot 8.
+
+Playable examples use a minimal bundled runtime. Each page includes the AMCAF helpers it needs, with all assets loaded locally.
 
 ## Try the working examples
 

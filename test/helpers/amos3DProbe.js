@@ -1,7 +1,7 @@
 'use strict';
 module.exports = async function amos3DProbe(page) {
   const fs = require('fs'), path = require('path'), T = require('../../lib/Transpiler');
-  const source = new T(require('./amos3DProgram')()).toModule(), title = 'Original excerpt — static hero ending';
+  const source = new T(require('./amos3DProgram')()).toModule({ runtime: 'minimal' }), title = 'Original excerpt — static hero ending';
   const rotatingTitle = 'Car + rotating hero — added demo loop', rotatingSource = new T(require('./amos3DProgram')({ heroTurntable: true })).toModule();
   const assets = Object.fromEntries(require('../../examples/Amos3D/manifest.json').assets.map(a => ['gru1:intr/' + a.name.toLowerCase(), fs.readFileSync(path.join(__dirname, '../../examples/Amos3D', a.name)).toString('base64')]));
   return page.evaluate(async ({ sources, sourceNames, verificationSource, assets, oracle, clockSource, gpuSources }) => {
@@ -16,6 +16,7 @@ module.exports = async function amos3DProbe(page) {
     const check = (value, message) => { if (!value) throw Error(message); };
     let independentPixels = 0, gpuFrames = 0;
     try {
+      check(!p.compilation.omittedFeatures.includes('amos-3d') && typeof p.threeDSnapshot === 'function', 'Minimal build lost AMOS 3D');
       host.attach(p); gpuHost.attach(p); p.tick(10000);
       for (let frame = 1; frame <= 104; frame++) {
         check(p.state.waiting === 'sleep', 'Missing original VBL at frame ' + frame);

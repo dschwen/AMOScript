@@ -7,7 +7,7 @@ async function run(){
   if(!packaged)args.push(path.join(__dirname,'../desktop'));
   const electron=await _electron.launch({executablePath,args});
   try{
-    const page=await electron.firstWindow();await page.waitForSelector('#choose-main');assert.strictEqual(await page.inputValue('#runtime'),'full');assert.strictEqual(await page.locator('#runtime option[value=minimal]').evaluate(n=>n.disabled),true);page.on('dialog',dialog=>dialog.accept());
+    const page=await electron.firstWindow();await page.waitForSelector('#choose-main');assert.strictEqual(await page.inputValue('#runtime'),'full');assert.strictEqual(await page.locator('#runtime option[value=minimal]').evaluate(n=>n.disabled),false);page.on('dialog',dialog=>dialog.accept());
     await electron.evaluate(({dialog})=>{globalThis.smokeDialogs={open:[],save:[]};dialog.showOpenDialog=async()=>{const p=globalThis.smokeDialogs.open.shift();return p?{canceled:false,filePaths:[p]}:{canceled:true,filePaths:[]};};dialog.showSaveDialog=async()=>{const p=globalThis.smokeDialogs.save.shift();return p?{canceled:false,filePath:p}:{canceled:true};};dialog.showMessageBoxSync=()=>1;});
     const choose=async value=>electron.evaluate((_electron,value)=>globalThis.smokeDialogs.open.push(value),value);
     const save=async value=>electron.evaluate((_electron,value)=>globalThis.smokeDialogs.save.push(value),value);
@@ -29,6 +29,17 @@ async function run(){
     assert(fs.existsSync(path.join(temp,'libamoscript.js')));assert.match(fs.readFileSync(html,'utf8'),/<script src="libamoscript.js">/);
     const expected=require('../tools/project').buildProject(require('../tools/project').loadProject(projectFile)).html;assert.strictEqual(fs.readFileSync(html,'utf8'),expected);
     await save(html);await page.click('#export');await page.waitForFunction(()=>!document.querySelector('#error').hidden);assert.match(await page.locator('#error').textContent(),/already exists/);assert.strictEqual(fs.readFileSync(html,'utf8'),expected);
+    await page.selectOption('#runtime','minimal');
+    const minimal=path.join(temp,'minimal.html');
+    await save(minimal);await page.click('#export');await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Exported '));
+    const minimalPage=fs.readFileSync(minimal,'utf8');
+    assert(!minimalPage.includes('<script src="libamoscript.js">'));
+    assert(!minimalPage.includes('expected a bare object/template/surface name'));
+    // The saved AMCAF slot is configured but Test21 never calls it.
+    assert(minimalPage.includes('amcaf-playback'));
+    assert(!minimalPage.includes('PCM stream queue exceeds lookahead bound'));
+    const project=require('../tools/project'), options=project.loadProject(projectFile);
+    assert.strictEqual(minimalPage,project.buildProject({...options,options:{...options.options,runtime:'minimal'}}).html);
     const bad=path.join(temp,'bad.AMOS');fs.writeFileSync(bad,'not an AMOS file');await choose(bad);await page.click('#choose-main');await page.click('#build');await page.waitForFunction(()=>!document.querySelector('#error').hidden);assert.match(await page.locator('#error').textContent(),/bad.AMOS/);
     const {binary,token,text}=require('./helpers/tokens'),missing=path.join(temp,'missing.AMOS');fs.writeFileSync(missing,binary([[token('Load'),text('MISSING:asset.abk')]]));await choose(missing);await page.click('#choose-main');next=electron.waitForEvent('window');await page.click('#build');const failed=await next;await failed.waitForSelector('#play-game');await failed.click('#play-game');await page.waitForFunction(()=>/missing:asset.abk/i.test(document.querySelector('#error').textContent),null,{timeout:15000});await failed.close();
     const versionCheck=path.join(temp,'version-check.AMOS');fs.writeFileSync(versionCheck,require('./helpers/systemInformationFixture')());

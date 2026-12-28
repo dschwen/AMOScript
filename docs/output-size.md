@@ -11,8 +11,10 @@ identifiers. Property names, script globals and recognized license notices are
 preserved. No unsafe compression options or property mangling are enabled.
 Terser runs at build time only; generated programs remain standalone and do not
 download or import it. Compiler distributions include its production dependencies
-and license notices. Whole unused runtime subsystems are not yet excluded by a
-compiler feature graph.
+and license notices. The optional
+[minimal runtime](runtime-packaging.md#minimal-bundles) can omit unused AMOS 3D,
+AMCAF, audio, menu, Interface, array-reference and resource-screen code
+before minification. The historical measurements below use full builds.
 
 ```sh
 node bin/amoscript --minify program.AMOS program.js

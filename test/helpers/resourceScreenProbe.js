@@ -5,8 +5,8 @@ module.exports=async function resourceScreenProbe(page){
   // Independent offsets in the pinned ABK: file header20 + metadata400 +4.
   const systemPalette=Array.from({length:32},(_,i)=>defaults.readUInt16BE(424+i*2));
   const graphicsPalette=[0,11,144,3072,0x222,0x666,0xaaa,0xeee,4064,255,1288,3007,2794,4027,4000,127,0,3784,3168,3744,639,1181,1454,2783,3039,3311,4095,1032,2574,3598,3592,3822];
-  const cases=[{name:'Original Graphics lines 1-16',source:new Transpiler(startup.prefix()).toModule(),palette:graphicsPalette,colours:16,background:0},
-    {name:'Native system resource screen',source:new Transpiler(binary([[t('Resource Screen Open'),n(0),t(','),n(640),t(','),n(200),t(','),n(0)],[t('Wait Key')]])).toModule(),palette:systemPalette,colours:8,background:1}];
+  const cases=[{name:'Original Graphics lines 1-16',source:new Transpiler(startup.prefix()).toModule({runtime:'minimal'}),palette:graphicsPalette,colours:16,background:0},
+    {name:'Native system resource screen',source:new Transpiler(binary([[t('Resource Screen Open'),n(0),t(','),n(640),t(','),n(200),t(','),n(0)],[t('Wait Key')]])).toModule({runtime:'minimal'}),palette:systemPalette,colours:8,background:1}];
   return page.evaluate(({cases,asset,clockSource,gpuSources})=>{
     const make=source=>new Function('return ('+source+');')(),check=(value,message)=>{if(!value)throw Error(message);};
     const model=make(gpuSources.model)(),createGpu=make(gpuSources.renderer)(model,make(gpuSources.sprites)(),make(gpuSources.resources)(model),make(gpuSources.shaders),make(gpuSources.layout));

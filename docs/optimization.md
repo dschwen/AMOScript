@@ -68,6 +68,12 @@ on the reference path. Its median was 240.87 ms reference versus 251.23 ms
 optimized; these noisy timings do **not** establish a Roller II speedup. See the
 [recorded samples and machine details](benchmarks/optimizer-node18.json).
 
+The [Node 24 replay](benchmarks/optimizer-node24.json) reproduced the same
+instruction counts for both programs. It measured 317.17 → 90.97 ms for
+the scalar loop and 320.50 → 321.14 ms for Roller II. The
+[design review](design-review.md#dispatch-and-packaging) discusses why
+the dispatch rules remain unchanged.
+
 Optimized modules include both paths, so they grow: in that run the scalar module
 increased from 301,466 to 303,827 bytes, and Roller II from 796,817 to 820,959
 bytes. These figures include the embedded runtime, rather than minified payloads.

@@ -29,5 +29,5 @@ module.exports=async function interfaceRunProbe(page){
       }finally{host.detach();gpuHost.detach();p.stop();check(clock.pending()===0,'Interface Run leaked timers');const gl=gpu.resources.context;gpu.dispose();const ext=gl.getExtension('WEBGL_lose_context');if(ext&&!gl.isContextLost())ext.loseContext();}
     }
     return {frames,gpuFrames,independentPixels,programs:programs.length};
-  },{programs:[fixture.shapes(),fixture.arrays()].map(source=>new Transpiler(source).toModule()),asset:fixture.resource().toString('base64'),clockSource:require('./fakeTimers').createFakeTimers.toString(),gpuSources:require('./webglHostSources')()});
+  },{programs:[fixture.shapes(),fixture.arrays()].map(source=>new Transpiler(source).toModule({runtime:'minimal'})),asset:fixture.resource().toString('base64'),clockSource:require('./fakeTimers').createFakeTimers.toString(),gpuSources:require('./webglHostSources')()});
 };

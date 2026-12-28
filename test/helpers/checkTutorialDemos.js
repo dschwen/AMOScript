@@ -26,6 +26,7 @@ module.exports = async function checkTutorialDemos(browser) {
       assert.strictEqual(data.sourceError,'',item.source);
       assert.strictEqual(data.backend,'webgl',item.source);
       const menu=/Tutorials\/Menus\/Menus_(\d)\.AMOS$/.exec(item.source);
+      if(item.source==='Tutorials/Iff_Animation.AMOS')assert.strictEqual(await page.evaluate(()=>AMOS_GAME_PAGE.menuStatus()),null);
       if(menu){
         await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.fullscreenElement);
         const number=Number(menu[1]),width=number>=2&&number<=7?640:320,height=number===9?210:200;

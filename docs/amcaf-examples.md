@@ -13,6 +13,18 @@ coverage are separate: currently **9/12 compile and run**, including the origina
 GamePorts, Bzoom animation, fonts, IFF conversion, sample-bank fixing, quick maths
 and both Protracker interfaces.
 
+The nine playable pages use [minimal packaging](runtime-packaging.md#minimal-bundles).
+The compiler selects AMCAF helpers for each example. GamePorts keeps its
+extended input mappings without loading the PCM stream adapter. SamBankFixer
+keeps that adapter for sample playback. FileRequester keeps DOS metadata and
+pattern matching, while Fonts keeps the bank-font codec and Imploder.
+To see the exact calls and omissions for one source, run the following
+from the repository root.
+
+```sh
+node tools/report_runtime.js examples/AMCAF/AMCAF_Examples/Fonts.AMOS --extension 8=amcaf-1.50beta4
+```
+
 See the [font and converter implementation contract](amcaf-fonts.md) for native
 formats, supported bounds and lifecycle rules.
 

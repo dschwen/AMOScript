@@ -1,0 +1,1896 @@
+{
+  "node": "v24.22.2",
+  "terser": "5.51.2",
+  "optimize": false,
+  "gzipLevel": 9,
+  "note": "Every variant uses identical source and declared assets. Modules exclude browser harness and assets. HTML includes both. Build timings are single-run observations.",
+  "results": [
+    {
+      "name": "Test21",
+      "source": "examples/Test21.AMOS",
+      "sha256": "6968ba42c4a1ffef9db2f0885e572728df29f5c504b46dc508a10eee870396cd",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [],
+        "programs": [
+          {
+            "name": null,
+            "features": []
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 0,
+      "assetBytes": 0,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 582128,
+            "gzipBytes": 157597,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 709575,
+            "gzipBytes": 193189,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 482294,
+            "gzipBytes": 127043,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 609741,
+            "gzipBytes": 162585,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 315867,
+            "gzipBytes": 107076,
+            "buildMs": 2243
+          },
+          "html": {
+            "bytes": 395455,
+            "gzipBytes": 133889,
+            "buildMs": 2604
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 257514,
+            "gzipBytes": 85607,
+            "buildMs": 1239
+          },
+          "html": {
+            "bytes": 337104,
+            "gzipBytes": 112512,
+            "buildMs": 2275
+          }
+        }
+      ]
+    },
+    {
+      "name": "Graphics",
+      "source": "examples/Graphics.AMOS",
+      "sha256": "77a4b19528252274374166b2f5073471b8f98e8899cd61eb9056ffe56c7ad907",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [],
+        "programs": [
+          {
+            "name": null,
+            "features": []
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 0,
+      "assetBytes": 0,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 586055,
+            "gzipBytes": 158070,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 713506,
+            "gzipBytes": 193690,
+            "buildMs": 3
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 486221,
+            "gzipBytes": 127514,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 613672,
+            "gzipBytes": 163121,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 318913,
+            "gzipBytes": 107488,
+            "buildMs": 1827
+          },
+          "html": {
+            "bytes": 398505,
+            "gzipBytes": 134376,
+            "buildMs": 2439
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 260560,
+            "gzipBytes": 86017,
+            "buildMs": 1415
+          },
+          "html": {
+            "bytes": 340154,
+            "gzipBytes": 112971,
+            "buildMs": 1775
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wonderland",
+      "source": "examples/Wonderland/Wonderland.AMOS",
+      "sha256": "0ce13c006150237086c0787bfbd717c8bfa2862d2b8a61ac83d5637cb2082389",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amos-music"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amos-music",
+                "methods": [
+                  "ledOff",
+                  "samBank",
+                  "samLoopOff",
+                  "samPlayVoices",
+                  "samStop"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 7,
+      "assetBytes": 71494,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 840612,
+            "gzipBytes": 178561,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 1063568,
+            "gzipBytes": 259516,
+            "buildMs": 11
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 742998,
+            "gzipBytes": 148946,
+            "buildMs": 3
+          },
+          "html": {
+            "bytes": 965954,
+            "gzipBytes": 229082,
+            "buildMs": 9
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 501324,
+            "gzipBytes": 127040,
+            "buildMs": 2475
+          },
+          "html": {
+            "bytes": 676393,
+            "gzipBytes": 198862,
+            "buildMs": 3533
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 444141,
+            "gzipBytes": 106198,
+            "buildMs": 2249
+          },
+          "html": {
+            "bytes": 619212,
+            "gzipBytes": 177710,
+            "buildMs": 3653
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roller II",
+      "source": "examples/Roller2/current/Roller II.AMOS",
+      "sha256": "65c99b0e31ffbe6dbc9b7ff1fc0d935ede0b4456edfa409c40e68d3484d9d6c4",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amos-music"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amos-music",
+                "methods": [
+                  "boom",
+                  "ledOff",
+                  "musicOff",
+                  "musicPlay",
+                  "musicVolume",
+                  "samBank",
+                  "samPlayVoices",
+                  "trackLoad",
+                  "trackLoopOn",
+                  "trackPlay",
+                  "trackStop"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "bell"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 34,
+      "assetBytes": 460441,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 966157,
+            "gzipBytes": 188970,
+            "buildMs": 8
+          },
+          "html": {
+            "bytes": 1708424,
+            "gzipBytes": 509519,
+            "buildMs": 26
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 892118,
+            "gzipBytes": 165881,
+            "buildMs": 4
+          },
+          "html": {
+            "bytes": 1634385,
+            "gzipBytes": 486189,
+            "buildMs": 27
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 564042,
+            "gzipBytes": 136034,
+            "buildMs": 3028
+          },
+          "html": {
+            "bytes": 1258316,
+            "gzipBytes": 446798,
+            "buildMs": 4563
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 518254,
+            "gzipBytes": 119381,
+            "buildMs": 2669
+          },
+          "html": {
+            "bytes": 1212528,
+            "gzipBytes": 429933,
+            "buildMs": 3984
+          }
+        }
+      ]
+    },
+    {
+      "name": "Linked Run",
+      "sha256": "3a202f926449a2d4b334f868f1ab19cd46bda56b576dd4f926987ecc00be5b38",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [],
+        "programs": [
+          {
+            "name": null,
+            "features": []
+          },
+          {
+            "name": "next.amos",
+            "features": []
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {
+        "next.amos": "d144419cc64bc9054c5006b15ba634d9abe101cc57e89e600f53ddbc423cc16e"
+      },
+      "assetFiles": 0,
+      "assetBytes": 0,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 582556,
+            "gzipBytes": 157596,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 709965,
+            "gzipBytes": 193175,
+            "buildMs": 3
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 482658,
+            "gzipBytes": 127041,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 610067,
+            "gzipBytes": 162571,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 316145,
+            "gzipBytes": 107063,
+            "buildMs": 2138
+          },
+          "html": {
+            "bytes": 395703,
+            "gzipBytes": 133869,
+            "buildMs": 2738
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 257753,
+            "gzipBytes": 85606,
+            "buildMs": 1381
+          },
+          "html": {
+            "bytes": 337313,
+            "gzipBytes": 112519,
+            "buildMs": 2247
+          }
+        }
+      ]
+    },
+    {
+      "name": "Linked AMOS 3D",
+      "sha256": "3a202f926449a2d4b334f868f1ab19cd46bda56b576dd4f926987ecc00be5b38",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amos-3d"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": []
+          },
+          {
+            "name": "next.amos",
+            "features": [
+              {
+                "id": "amos-3d",
+                "methods": [
+                  "tdAngle",
+                  "tdCls",
+                  "tdDir",
+                  "tdKill",
+                  "tdLoad",
+                  "tdMove",
+                  "tdObject",
+                  "tdRedraw"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {
+        "next.amos": "82284932b5afd0eb45608f7f9725bf251a60d9f20da497b480120b9c0553ac3d"
+      },
+      "assetFiles": 5,
+      "assetBytes": 7369,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 588266,
+            "gzipBytes": 158378,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 725664,
+            "gzipBytes": 197124,
+            "buildMs": 3
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 503934,
+            "gzipBytes": 132657,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 641332,
+            "gzipBytes": 171335,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 319634,
+            "gzipBytes": 107755,
+            "buildMs": 1923
+          },
+          "html": {
+            "bytes": 409163,
+            "gzipBytes": 137814,
+            "buildMs": 2484
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 269638,
+            "gzipBytes": 89749,
+            "buildMs": 1698
+          },
+          "html": {
+            "bytes": 359165,
+            "gzipBytes": 119897,
+            "buildMs": 2360
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dynamic Load",
+      "sha256": "efcbee0de3b3b879dd4c1f49b30d610520cfc2d59d0d9a84093ad7b1471c932c",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [],
+        "programs": [
+          {
+            "name": null,
+            "features": []
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 0,
+      "assetBytes": 0,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 581518,
+            "gzipBytes": 157497,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 708977,
+            "gzipBytes": 193090,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 481684,
+            "gzipBytes": 126943,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 609143,
+            "gzipBytes": 162487,
+            "buildMs": 2
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 315472,
+            "gzipBytes": 106973,
+            "buildMs": 1759
+          },
+          "html": {
+            "bytes": 395072,
+            "gzipBytes": 133785,
+            "buildMs": 2545
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 257119,
+            "gzipBytes": 85520,
+            "buildMs": 1684
+          },
+          "html": {
+            "bytes": 336721,
+            "gzipBytes": 112421,
+            "buildMs": 2338
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menus 7",
+      "source": "examples/Tutorial/Tutorials/Menus/Menus_7.AMOS",
+      "sha256": "f947f12817cd4a1eafdcb8a59655589325a3816f61f630487199f50a7b4d9640",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "menus"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "menus",
+                "methods": [
+                  "menuBase",
+                  "menuChoice",
+                  "menuCommand"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 0,
+      "assetBytes": 0,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 588403,
+            "gzipBytes": 158593,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 715852,
+            "gzipBytes": 194237,
+            "buildMs": 3
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 520856,
+            "gzipBytes": 137655,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 648305,
+            "gzipBytes": 173336,
+            "buildMs": 3
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 320133,
+            "gzipBytes": 107962,
+            "buildMs": 1905
+          },
+          "html": {
+            "bytes": 399723,
+            "gzipBytes": 134828,
+            "buildMs": 3195
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 281713,
+            "gzipBytes": 93990,
+            "buildMs": 2160
+          },
+          "html": {
+            "bytes": 361305,
+            "gzipBytes": 120958,
+            "buildMs": 2551
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dialog Run",
+      "sha256": "557632da58b9f0c5aca9eabe346be315d15a1e15adb93b917e3e19231f3901b3",
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "resource-screen",
+                "methods": [
+                  "resourceScreenOpen"
+                ]
+              },
+              {
+                "id": "interface",
+                "methods": [
+                  "dialogOpen",
+                  "dialogVariable",
+                  "setDialogVariable"
+                ]
+              },
+              {
+                "id": "array-references",
+                "methods": [
+                  "arrayReference"
+                ]
+              },
+              {
+                "id": "interface-run",
+                "methods": [
+                  "dialogRun"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 1,
+      "assetBytes": 7048,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 589613,
+            "gzipBytes": 159023,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 726534,
+            "gzipBytes": 198434,
+            "buildMs": 3
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 510888,
+            "gzipBytes": 135692,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 647809,
+            "gzipBytes": 175198,
+            "buildMs": 4
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 320625,
+            "gzipBytes": 108335,
+            "buildMs": 2093
+          },
+          "html": {
+            "bytes": 409685,
+            "gzipBytes": 139041,
+            "buildMs": 3443
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 275898,
+            "gzipBytes": 91724,
+            "buildMs": 2072
+          },
+          "html": {
+            "bytes": 364958,
+            "gzipBytes": 122348,
+            "buildMs": 2621
+          }
+        }
+      ]
+    },
+    {
+      "name": "BZoomAnimPlayer",
+      "source": "examples/AMCAF/AMCAF_Examples/BZoomAnimPlayer.AMOS",
+      "sha256": "a736316f77a337c3048396a8c957464a7190c45285aeb2218d3d8f2c1cffc54a",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionAscLong",
+                  "extensionBzoom",
+                  "extensionExamineObject",
+                  "extensionObjectSize"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-playback",
+          "amcaf-math",
+          "amcaf-imploder",
+          "amcaf-bank-font",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 642851,
+            "gzipBytes": 175267,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 2464356,
+            "gzipBytes": 1382863,
+            "buildMs": 10
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 495018,
+            "gzipBytes": 130308,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2309896,
+            "gzipBytes": 1335806,
+            "buildMs": 18
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 353621,
+            "gzipBytes": 120414,
+            "buildMs": 2478
+          },
+          "html": {
+            "bytes": 2124493,
+            "gzipBytes": 1319387,
+            "buildMs": 4782
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 266324,
+            "gzipBytes": 88180,
+            "buildMs": 2564
+          },
+          "html": {
+            "bytes": 2033248,
+            "gzipBytes": 1286209,
+            "buildMs": 3094
+          }
+        }
+      ]
+    },
+    {
+      "name": "FileRequester",
+      "source": "examples/AMCAF/AMCAF_Examples/FileRequester.AMOS",
+      "sha256": "d25572e3d67ef1255521373ba923cdbf77c87bdef2704e03a2ac519786105e5f",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4",
+          "requester"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionAscWord",
+                  "extensionChangeFont",
+                  "extensionChrWord",
+                  "extensionDateString",
+                  "extensionDiskType",
+                  "extensionExamineDir",
+                  "extensionExamineNext",
+                  "extensionExamineObject",
+                  "extensionExamineStop",
+                  "extensionExtpath",
+                  "extensionFilename",
+                  "extensionIoError",
+                  "extensionIoErrorString",
+                  "extensionLsr",
+                  "extensionLsstr",
+                  "extensionLzstr",
+                  "extensionObjectComment",
+                  "extensionObjectDate",
+                  "extensionObjectName",
+                  "extensionObjectProtection",
+                  "extensionObjectSize",
+                  "extensionObjectTime",
+                  "extensionObjectType",
+                  "extensionPath",
+                  "extensionPatternMatch",
+                  "extensionProtectionString",
+                  "extensionTimeString",
+                  "extensionTurboDraw",
+                  "extensionTurboPlot"
+                ]
+              },
+              {
+                "id": "requester",
+                "methods": [
+                  "requestOff",
+                  "requestOn"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-playback",
+          "amcaf-math",
+          "amcaf-imploder",
+          "amcaf-bank-font",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 887321,
+            "gzipBytes": 194047,
+            "buildMs": 5
+          },
+          "html": {
+            "bytes": 2708854,
+            "gzipBytes": 1401661,
+            "buildMs": 21
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 731656,
+            "gzipBytes": 147636,
+            "buildMs": 5
+          },
+          "html": {
+            "bytes": 2546562,
+            "gzipBytes": 1354095,
+            "buildMs": 21
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 522080,
+            "gzipBytes": 137871,
+            "buildMs": 3606
+          },
+          "html": {
+            "bytes": 2292974,
+            "gzipBytes": 1336913,
+            "buildMs": 5371
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 427881,
+            "gzipBytes": 104948,
+            "buildMs": 3378
+          },
+          "html": {
+            "bytes": 2194829,
+            "gzipBytes": 1302107,
+            "buildMs": 4644
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fonts",
+      "source": "examples/AMCAF/AMCAF_Examples/Fonts.AMOS",
+      "sha256": "a87f4d97c9367705791c4b3f74156eb7686ba0bbd94091aeb333a8eefba53b01",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionBankTemporary",
+                  "extensionChangeBankFont",
+                  "extensionChangeFont",
+                  "extensionChangePrintFont",
+                  "extensionFlushLibs",
+                  "extensionImploderUnpack",
+                  "extensionMakeBankFont"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-playback",
+          "amcaf-math",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 664473,
+            "gzipBytes": 183451,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2509235,
+            "gzipBytes": 1393200,
+            "buildMs": 16
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 518091,
+            "gzipBytes": 138611,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2356226,
+            "gzipBytes": 1346227,
+            "buildMs": 13
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 375955,
+            "gzipBytes": 128419,
+            "buildMs": 2997
+          },
+          "html": {
+            "bytes": 2170070,
+            "gzipBytes": 1330128,
+            "buildMs": 4301
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 287311,
+            "gzipBytes": 96425,
+            "buildMs": 2402
+          },
+          "html": {
+            "bytes": 2077478,
+            "gzipBytes": 1296690,
+            "buildMs": 3085
+          }
+        }
+      ]
+    },
+    {
+      "name": "GamePorts",
+      "source": "examples/AMCAF/AMCAF_Examples/GamePorts.AMOS",
+      "sha256": "76d70f7d91db4e1f17cc8acc10ed4187ec5f79fad91e7e864d108476e836c5ed",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionLimitSmouse",
+                  "extensionPjoy",
+                  "extensionSmouseKey",
+                  "extensionSmouseSpeed",
+                  "extensionSmouseX",
+                  "extensionSmouseY",
+                  "extensionXSmouse",
+                  "extensionXfire",
+                  "extensionYSmouse"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-playback",
+          "amcaf-math",
+          "amcaf-imploder",
+          "amcaf-bank-font",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 777265,
+            "gzipBytes": 181306,
+            "buildMs": 3
+          },
+          "html": {
+            "bytes": 2598757,
+            "gzipBytes": 1389095,
+            "buildMs": 16
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 622365,
+            "gzipBytes": 133965,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2437230,
+            "gzipBytes": 1340092,
+            "buildMs": 16
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 484924,
+            "gzipBytes": 126196,
+            "buildMs": 3317
+          },
+          "html": {
+            "bytes": 2255784,
+            "gzipBytes": 1325821,
+            "buildMs": 5102
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 392392,
+            "gzipBytes": 92323,
+            "buildMs": 2442
+          },
+          "html": {
+            "bytes": 2159304,
+            "gzipBytes": 1290380,
+            "buildMs": 3859
+          }
+        }
+      ]
+    },
+    {
+      "name": "Iff2Raw",
+      "source": "examples/AMCAF/AMCAF_Examples/Iff2Raw.AMOS",
+      "sha256": "147dd9b7f587144a2ae59f98fd856d9b5ef9734c74c2f81287d2c42b46054c08",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionAscLong",
+                  "extensionBinexp",
+                  "extensionFilename",
+                  "extensionItemString",
+                  "extensionPath",
+                  "extensionWload",
+                  "extensionWsave"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-playback",
+          "amcaf-math",
+          "amcaf-imploder",
+          "amcaf-bank-font",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 656108,
+            "gzipBytes": 176924,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 2477597,
+            "gzipBytes": 1384311,
+            "buildMs": 11
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 501208,
+            "gzipBytes": 129544,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 2316070,
+            "gzipBytes": 1335024,
+            "buildMs": 12
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 361376,
+            "gzipBytes": 121843,
+            "buildMs": 2914
+          },
+          "html": {
+            "bytes": 2132232,
+            "gzipBytes": 1320696,
+            "buildMs": 4171
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 268844,
+            "gzipBytes": 87771,
+            "buildMs": 1978
+          },
+          "html": {
+            "bytes": 2035752,
+            "gzipBytes": 1285925,
+            "buildMs": 3291
+          }
+        }
+      ]
+    },
+    {
+      "name": "Protracker",
+      "source": "examples/AMCAF/AMCAF_Examples/Protracker.AMOS",
+      "sha256": "3a686af71349415b5f64bcc7142c56160e2e8fec7ef6f077c554e93009e67a27",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionBlitterClear",
+                  "extensionBlitterFill",
+                  "extensionImploderLoad",
+                  "extensionLsr",
+                  "extensionLsstr",
+                  "extensionPtCiaSpeed",
+                  "extensionPtCinstr",
+                  "extensionPtCnote",
+                  "extensionPtCpattern",
+                  "extensionPtCpos",
+                  "extensionPtPlay",
+                  "extensionPtSignal",
+                  "extensionPtStop",
+                  "extensionPtVoice",
+                  "extensionPtVolume",
+                  "extensionPtVu",
+                  "extensionTurboDraw"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-math",
+          "amcaf-bank-font",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 688977,
+            "gzipBytes": 179368,
+            "buildMs": 3
+          },
+          "html": {
+            "bytes": 2510472,
+            "gzipBytes": 1386996,
+            "buildMs": 19
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 573090,
+            "gzipBytes": 143097,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2394585,
+            "gzipBytes": 1350987,
+            "buildMs": 14
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 391103,
+            "gzipBytes": 124263,
+            "buildMs": 2571
+          },
+          "html": {
+            "bytes": 2161965,
+            "gzipBytes": 1323583,
+            "buildMs": 3698
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 320825,
+            "gzipBytes": 98084,
+            "buildMs": 2429
+          },
+          "html": {
+            "bytes": 2091685,
+            "gzipBytes": 1297231,
+            "buildMs": 2968
+          }
+        }
+      ]
+    },
+    {
+      "name": "Protracker2",
+      "source": "examples/AMCAF/AMCAF_Examples/Protracker2.AMOS",
+      "sha256": "bb58c76268c2c8e95158fcf624baf38fc7659ab7df1ae1403c1cb90fd7034afa",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionBlitterClear",
+                  "extensionBlitterFill",
+                  "extensionBlitterWait",
+                  "extensionImploderLoad",
+                  "extensionPtCiaSpeed",
+                  "extensionPtCinstr",
+                  "extensionPtCnote",
+                  "extensionPtPlay",
+                  "extensionPtStop",
+                  "extensionPtVoice",
+                  "extensionPtVolume",
+                  "extensionPtVu",
+                  "extensionTurboDraw",
+                  "extensionTurboPlot"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-math",
+          "amcaf-bank-font",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 650355,
+            "gzipBytes": 176108,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2471852,
+            "gzipBytes": 1383625,
+            "buildMs": 13
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 534468,
+            "gzipBytes": 139938,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2355965,
+            "gzipBytes": 1347179,
+            "buildMs": 16
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 358098,
+            "gzipBytes": 121144,
+            "buildMs": 2692
+          },
+          "html": {
+            "bytes": 2128962,
+            "gzipBytes": 1320092,
+            "buildMs": 4542
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 287820,
+            "gzipBytes": 95059,
+            "buildMs": 2120
+          },
+          "html": {
+            "bytes": 2058682,
+            "gzipBytes": 1294192,
+            "buildMs": 4175
+          }
+        }
+      ]
+    },
+    {
+      "name": "QsinCosArcSqr",
+      "source": "examples/AMCAF/AMCAF_Examples/QsinCosArcSqr.AMOS",
+      "sha256": "9fb9d5babc69702ebf4c12bfe7d550613cee8f81ef01ed1717252b4f436a638e",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionBlitterClear",
+                  "extensionQarc",
+                  "extensionQcos",
+                  "extensionQsin",
+                  "extensionQsqr"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-playback",
+          "amcaf-imploder",
+          "amcaf-bank-font",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback",
+          "mod-reader"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 641583,
+            "gzipBytes": 175182,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 2463084,
+            "gzipBytes": 1382759,
+            "buildMs": 11
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 493289,
+            "gzipBytes": 130657,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2308163,
+            "gzipBytes": 1336398,
+            "buildMs": 15
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 352918,
+            "gzipBytes": 120347,
+            "buildMs": 2420
+          },
+          "html": {
+            "bytes": 2123786,
+            "gzipBytes": 1319305,
+            "buildMs": 4474
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 266400,
+            "gzipBytes": 88875,
+            "buildMs": 2089
+          },
+          "html": {
+            "bytes": 2033322,
+            "gzipBytes": 1286743,
+            "buildMs": 3121
+          }
+        }
+      ]
+    },
+    {
+      "name": "SamBankFixer",
+      "source": "examples/AMCAF/AMCAF_Examples/SamBankFixer.AMOS",
+      "sha256": "d343ea0417ba60b33d02ad771b66865291c483e749205554a7919d81eb2c25a4",
+      "extensions": {
+        "8": "amcaf-1.50beta4"
+      },
+      "report": {
+        "version": 2,
+        "scope": "direct-runtime-calls",
+        "features": [
+          "amcaf-1.50beta4"
+        ],
+        "programs": [
+          {
+            "name": null,
+            "features": [
+              {
+                "id": "amcaf-1.50beta4",
+                "methods": [
+                  "extensionLsstr",
+                  "extensionPtSamBank",
+                  "extensionPtSamPlay"
+                ]
+              }
+            ]
+          }
+        ],
+        "minimalOmissions": [
+          "amos-3d",
+          "amcaf-math",
+          "amcaf-imploder",
+          "amcaf-bank-font",
+          "amcaf-dos",
+          "array-references",
+          "interface",
+          "interface-run",
+          "resource-screen",
+          "menus",
+          "noise-effects",
+          "bell",
+          "sample-playback",
+          "music-playback",
+          "tracker-playback"
+        ]
+      },
+      "linkedSha256": {},
+      "assetFiles": 22,
+      "assetBytes": 1264944,
+      "variants": [
+        {
+          "name": "full",
+          "module": {
+            "bytes": 640188,
+            "gzipBytes": 175014,
+            "buildMs": 1
+          },
+          "html": {
+            "bytes": 2461687,
+            "gzipBytes": 1382641,
+            "buildMs": 12
+          }
+        },
+        {
+          "name": "minimal",
+          "module": {
+            "bytes": 520933,
+            "gzipBytes": 137866,
+            "buildMs": 2
+          },
+          "html": {
+            "bytes": 2342432,
+            "gzipBytes": 1344820,
+            "buildMs": 12
+          }
+        },
+        {
+          "name": "full-minified",
+          "module": {
+            "bytes": 351866,
+            "gzipBytes": 120168,
+            "buildMs": 2213
+          },
+          "html": {
+            "bytes": 2122732,
+            "gzipBytes": 1319133,
+            "buildMs": 4250
+          }
+        },
+        {
+          "name": "minimal-minified",
+          "module": {
+            "bytes": 280097,
+            "gzipBytes": 93327,
+            "buildMs": 1782
+          },
+          "html": {
+            "bytes": 2050961,
+            "gzipBytes": 1292297,
+            "buildMs": 3168
+          }
+        }
+      ]
+    }
+  ]
+}

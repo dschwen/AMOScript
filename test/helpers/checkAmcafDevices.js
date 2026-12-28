@@ -10,6 +10,8 @@ module.exports=async function(page,root){
  });
  await page.click('#play-game');await page.waitForFunction(()=>window.devices?.state.variables.int_lowlevel===1&&devices.state.variables.int_i===19);
  assert.strictEqual(await page.locator('#game-viewport').getAttribute('data-backend'),'webgl');
+ assert(await page.evaluate(()=>devices.compilation.omittedFeatures.includes('amcaf-playback') &&
+   typeof AMOS_WEB_AUDIO_STREAM==='undefined' && typeof devices.extensionPtPlay==='undefined'));
  if(await page.evaluate(()=>!!document.fullscreenElement)){await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.fullscreenElement);}
  const crop=async(x,y,w,h)=>page.evaluate(({x,y,w,h})=>{const s=devices.display.screen(0),out=[];for(let row=0;row<h;row++)out.push(...s.physicalPixels.slice((y+row)*320+x,(y+row)*320+x+w));return out;},{x,y,w,h});
  for(let port=0;port<4;port++)assert.strictEqual(hash(await crop(port*80,132,80,68)),devices.joysticks[0]);

@@ -1,0 +1,86 @@
+{
+  "node": "v24.22.2",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+  "warmups": 2,
+  "measuredRuns": 5,
+  "results": [
+    {
+      "name": "scalar loop (2,000,000 original instructions)",
+      "referenceMs": 317.17,
+      "optimizedMs": 90.97,
+      "speedup": 3.487,
+      "moduleBytes": [
+        582425,
+        584786
+      ],
+      "compilation": {
+        "mode": "scalar-blocks",
+        "instructions": 17,
+        "blocks": 2,
+        "batchedInstructions": 16,
+        "maxBlockSize": 32
+      },
+      "executed": {
+        "blocksExecuted": 131335,
+        "instructionsBatched": 1838678
+      },
+      "totalInstructions": 2000000,
+      "samplesMs": [
+        [
+          307.728958,
+          269.556408,
+          317.170512,
+          340.17046,
+          344.633636
+        ],
+        [
+          121.084247,
+          86.296744,
+          105.529332,
+          86.002295,
+          90.967728
+        ]
+      ]
+    },
+    {
+      "name": "Roller II current input-only milestone replay",
+      "referenceMs": 320.5,
+      "optimizedMs": 321.14,
+      "speedup": 0.998,
+      "moduleBytes": [
+        1080772,
+        1104914
+      ],
+      "compilation": {
+        "mode": "scalar-blocks",
+        "instructions": 2535,
+        "blocks": 59,
+        "batchedInstructions": 169,
+        "maxBlockSize": 32
+      },
+      "executed": {
+        "blocksExecuted": 1,
+        "instructionsBatched": 2
+      },
+      "totalInstructions": 577987,
+      "samplesMs": [
+        [
+          382.085353,
+          318.580088,
+          340.019058,
+          310.515812,
+          320.500638
+        ],
+        [
+          347.317317,
+          321.14107,
+          316.995005,
+          306.639929,
+          326.638364
+        ]
+      ]
+    }
+  ]
+}

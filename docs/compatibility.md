@@ -1,5 +1,12 @@
 # Compatibility and implementation status
 
+[Runtime packaging](runtime-packaging.md) defaults to a full bundle. Minimal
+builds can omit audio players and effects, AMOS 3D, five AMCAF groups,
+menus, Interface, array references and resource screens. Selection covers the entry point and declared linked
+programs. Custom hosts that call unused methods directly should select full
+or shared mode. See the [feature inventory](minimal-runtime-plan.md) for
+dynamic script and callback dependencies.
+
 Explicit [compile-time extension profiles](extension-profiles.md) now select
 AMCAF V1.50beta4 or Turbo Plus V2.15 at configured slots. The first checked subset
 implements AMCAF integer/byte-string helpers and Bank Temporary, plus Turbo Word
@@ -14,9 +21,10 @@ decodes and supports existing-screen Unpack, with independent Python hashes;
 new-screen interlace/overscan and narrow slices in wider priority outputs remain
 gated. [Storage and width contract](packed-storage-screens.md).
 
-Updated 2026-10-31. The current local baseline has **982 passing tests**, plus a
-passing real-Chromium rendering/input smoke test, 82 offline demo scenarios and
-WebGL2 capability probe.
+On 2026-12-28, **1,293 tests passed** on Node 24.22.2. Chromium passed the
+rendering and input checks, 106 offline demo scenarios and the WebGL2
+capability probe. The desktop smoke tests passed from source and in the
+packaged Linux app.
 The later [compiler-examples milestone](compiler-examples.md) adds compilation
 of all 19 originals, bounded console Input/error handlers, planar memory and
 lowres dual playfields; its standalone debug pages expose remaining runtime gaps.

@@ -103,7 +103,7 @@ Try compiled examples with graphics, image banks, moving objects, keyboard/mouse
 ## Technical checks
 
 <details>
-<summary>Compiler and runtime checks (100 demos)</summary>
+<summary>Compiler and runtime checks (101 demos)</summary>
 
 Individual commands, bounded game fixtures and rendering checks for development. Every browser test remains available here.
 
@@ -664,6 +664,12 @@ External load/save/reload, appending, swaps, reservation, shrinking, erasure and
 Loads adjacent libamoscript.js once, then runs two synthetic programs with WebGL. Keep both output files together.
 
 [Run demo](https://htmlpreview.github.io/?https://github.com/dschwen/AMOScript/blob/master/demos/shared-runtime.html) · [Local file](shared-runtime.html)
+
+### Minimal runtime and linked programs
+
+Two programs share a single embedded runtime. Neither uses AMOS 3D, so the compiler omits it.
+
+[Run demo](https://htmlpreview.github.io/?https://github.com/dschwen/AMOScript/blob/master/demos/minimal-runtime.html) · [Local file](minimal-runtime.html)
 
 ### AmigaOS system memory diagnostic
 

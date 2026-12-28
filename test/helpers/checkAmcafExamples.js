@@ -16,6 +16,8 @@ module.exports=async function(browser){
    if(source!=='Fonts.AMOS'){assert(await page.locator('#play-game').isDisabled());await page.click('#utility-sample');}
    await page.click('#play-game');await page.waitForFunction(()=>!!window.exampleProgram);
    assert.strictEqual(await page.locator('#game-viewport').getAttribute('data-backend'),'webgl');
+   assert.strictEqual(await page.evaluate(()=>typeof AMOS_WEB_AUDIO_STREAM==='function'),source==='SamBankFixer.AMOS');
+   assert.strictEqual(await page.evaluate(()=>exampleProgram.compilation.omittedFeatures.includes('amcaf-playback')),source!=='SamBankFixer.AMOS');
    if(source==='Fonts.AMOS'){
     for(let stage=0;stage<2;stage++){await page.waitForFunction(line=>exampleProgram.state.waiting==='key'&&exampleProgram.state.location.line===line,stage?55:39);
      const pixels=await page.evaluate(()=>Array.from(exampleProgram.display.screen().pixels));for(const r of fontOracle.regions.filter(r=>r.stage===stage))for(let row=0;row<r.height;row++)assert.deepStrictEqual(pixels.slice((r.top+row)*320,(r.top+row+1)*320),r.rows[row]);

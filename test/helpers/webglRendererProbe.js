@@ -262,17 +262,37 @@ module.exports = async function webglRendererProbe(page, artifacts) {
       assert(reducedSnapshot.frame.lines === 1 && ((reducedSnapshot.frame.lineRegs[8] >> 12) & 7) === 0 &&
         reducedSnapshot.frame.lineSprites.every(value => value === 0), 'reducer shrinks rows, planes and sprites');
       assert(same(compare(reducedSnapshot).actual, from64(reduced.expected)), 'reduced fixture replays without the deliberate harness mismatch');
-      const before = gpu.stats.drawCalls;
+      const before = gpu.stats.drawCalls, previousPixels = gpu.readPixels(), uploads = gpu.resources.stats.uploads;
+      const chip = new Uint8Array(524288);
       const invalid = frame({ width: 33, height: 1, depth: 1, pointers: [524286], rowBytes: 6, palette: [0] });
       let rejected = false;
-      try { gpu.render({ chip: new Uint8Array(524288), frame: invalid }); } catch (error) { rejected = /out of bounds/.test(error.message); }
+      try { gpu.render({ chip, frame: invalid }); } catch (error) { rejected = /out of bounds/.test(error.message); }
       assert(rejected && gpu.stats.drawCalls === before, 'bounds reject before drawing');
-      for (const change of [f => { f.lineRegs[8] = 0x4800; }, f => { f.lineRegs[17] = 1; f.lineEvents[1] = 0x180; },
-        f => { f.chipset = 'AGA'; f.samplesPerLowresPixel = 4; }]) {
-        const f = frame({ width: 17, height: 1, depth: 1, pointers: [0], rowBytes: 4, palette: [0] }); change(f);
-        rejected = false; try { gpu.render({ chip: new Uint8Array(524288), frame: f }); } catch (error) { rejected = /not implemented|unsupported bitplane mode/.test(error.message); }
-        assert(rejected && gpu.stats.drawCalls === before, 'unsupported mode rejects without fallback');
+      // All are structurally valid ABI snapshots. Check the renderer contract
+      // separately from the wire format and from GPU-only capability limits.
+      for (const [reason, change] of [
+        ['unsupported bitplane mode', f => { f.lineRegs[8] = 0x4800; }],
+        ['unsupported bitplane mode', f => { f.lineRegs[8] = 0xd000; }],
+        ['unsupported bitplane mode', f => { f.lineRegs[8] = 0x6c00; }],
+        ['extended registers', f => { f.lineRegs[11] = 1; }],
+        ['extended registers', f => { f.lineRegs[15] = (-65536) >>> 0; }],
+        ['invalid horizontal window', f => { f.lineRegs[14] = 0xffffffff; }],
+        ['invalid OCS/ECS palette', f => { f.linePal[126] = 1; }],
+        ['invalid OCS/ECS palette', f => { f.linePal[127] = 0; }],
+        ['mid-line events', f => { f.lineRegs[17] = 1; f.lineEvents[1] = 0x180; }],
+        ['AGA', f => { f.chipset = 'AGA'; f.samplesPerLowresPixel = 4; }]
+      ]) {
+        const f = frame({ width: 17, height: 1, depth: 1, pointers: [0], rowBytes: 4, palette: [0] });
+        change(f);
+        model.validateSnapshot({ chip, frame: f });
+        for (const attempt of [() => reference.render(chip, f), () => gpu.render({ chip, frame: f })]) {
+          let message = '';
+          try { attempt(); } catch (error) { message = error.message; }
+          assert(message.includes(reason), 'expected ' + reason + ', got ' + message);
+        }
       }
+      assert(gpu.stats.drawCalls === before && gpu.resources.stats.uploads === uploads, 'reject before GPU work');
+      assert(same(gpu.readPixels(), previousPixels), 'rejection preserves the last valid frame');
       const readCanvas = () => {
         const gl = gpu.resources.context, bytes = new Uint8Array(canvas.width * canvas.height * 4), top = new Uint8ClampedArray(bytes.length);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);

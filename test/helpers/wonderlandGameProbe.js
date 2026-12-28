@@ -3,7 +3,7 @@
 
 module.exports=async function wonderlandGameProbe(page){
   const fs=require('fs'),path=require('path'),Transpiler=require('../../lib/Transpiler');
-  const source=new Transpiler(fs.readFileSync(path.join(__dirname,'../../examples/Wonderland/Wonderland.AMOS'))).toModule();
+  const source=new Transpiler(fs.readFileSync(path.join(__dirname,'../../examples/Wonderland/Wonderland.AMOS'))).toModule({runtime:'minimal'});
   const assets=Object.fromEntries(['Wonderland_Samples.Abk','Title_Screen.Iff','Landscape.Iff','Score_Panel.Iff','Editor_Panel.Iff','Game1.lev','Game2.lev'].map(name=>[name,fs.readFileSync(path.join(__dirname,'../../examples/Wonderland',name)).toString('base64')]));
   return page.evaluate(async ({source,assets,timerSource,replaySource,audioHostSource,audioSessionSource,samples,gpuSources,launchSource,uiSource,liveOnly=false})=>{
     const module={exports:{}};new Function('module',source)(module);const create=module.exports;

@@ -1,0 +1,95 @@
+{
+  "node": "v24.22.2",
+  "cpu": "AMD Ryzen 7 5700X 8-Core Processor",
+  "warmups": 2,
+  "batches": 7,
+  "frames": 8,
+  "lowres": {
+    "playfield": {
+      "currentMs": 1.074,
+      "baselineMs": 1.063,
+      "sha256": "1a552dcdd5c39f30acf0b06882d6e3e41cc4c4188aa4ce196cba717eaab2ac45"
+    },
+    "snapshot": {
+      "currentMs": 2.834,
+      "baselineMs": 3.161,
+      "sha256": "e68d9243405a105998ec9d93815a6ca9b77749ea04763cb73156abd0791e0592"
+    },
+    "reference": {
+      "currentMs": 2.311,
+      "baselineMs": 3.45,
+      "sha256": "c0ea552e143039e6e5d4b03c4138cc36d18c60f59dd626b0eb10f78dd2b60a85"
+    },
+    "canvasFrame": {
+      "currentMs": 4.898,
+      "baselineMs": 7.074,
+      "sha256": "71f62c94c60fb6f0ded39730b7480842f409373c3ed193f47f666ec7040f3674"
+    }
+  },
+  "hires": {
+    "playfield": {
+      "currentMs": 0.888,
+      "baselineMs": 0.879,
+      "sha256": "e8fdc934d4bc3d24fa65e1dab2ea585a5dbbb9081a89a0b7f6d29a62d571d3d1"
+    },
+    "snapshot": {
+      "currentMs": 2.54,
+      "baselineMs": 3.454,
+      "sha256": "49f29d3fe397ef79ed0f1f9ecf6c347b788f530bc744fab3958b494cf217716f"
+    },
+    "reference": {
+      "currentMs": 3.655,
+      "baselineMs": 5.691,
+      "sha256": "3d41b16b3e5aa17227950a1197b26d962b9df0c4e8c9accd22e37e3f61117adb"
+    },
+    "canvasFrame": {
+      "currentMs": 7.002,
+      "baselineMs": 9.74,
+      "sha256": "3a85424a959704a7faa8ea0182abd9f8cea8e36debedab27d08fdd357028f658"
+    }
+  },
+  "ham6": {
+    "playfield": {
+      "currentMs": 0.837,
+      "baselineMs": 0.841,
+      "sha256": "5b39c3cdf7c7c092b08b702cf5c6a1600581340c805f21dff8509ea417eba444"
+    },
+    "snapshot": {
+      "currentMs": 2.596,
+      "baselineMs": 3.657,
+      "sha256": "39cd44407e0a799f7c7c13e2fc17e8416f264a371828b6139092c87bd211274f"
+    },
+    "reference": {
+      "currentMs": 3.503,
+      "baselineMs": 4.846,
+      "sha256": "399e9109352d63d6f01455ec017f4f613ae59d3c736111a5aab097829eea39da"
+    },
+    "canvasFrame": {
+      "currentMs": 6.867,
+      "baselineMs": 8.531,
+      "sha256": "f23bd99841e36995feef62c10cbd199d90f357ff51ed80165c1783083594eb19"
+    }
+  },
+  "roller2": {
+    "playfield": {
+      "currentMs": 0.918,
+      "baselineMs": 0.909,
+      "sha256": "2b3b55adbda9190be2cf68725d84df97457a0369e45c3ff6a78c9a9e9d4aad62"
+    },
+    "snapshot": {
+      "currentMs": 3.377,
+      "baselineMs": 4.128,
+      "sha256": "4fd4dfffc779a8f62010e0c3d1174013e11ac72c48b7c4f66a0e2c92f1b768ce"
+    },
+    "reference": {
+      "currentMs": 4.442,
+      "baselineMs": 5.87,
+      "sha256": "ae35f42b93dab2fc1cd116e251261e2da92fe2bd358ab20dfb3dc3ef864808f2"
+    },
+    "canvasFrame": {
+      "currentMs": 8.533,
+      "baselineMs": 9.253,
+      "sha256": "8839caa75433fbe2fbd38763a2a6a7873f7a4ba780c4975f468c17e554efe569"
+    }
+  }
+}

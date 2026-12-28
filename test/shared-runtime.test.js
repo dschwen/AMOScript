@@ -12,7 +12,7 @@ test('Shared runtime: multiple compiled factories share code with isolated state
 
  const bytes=binary([[t('Print'),w(0x4e),[8,0],w(0x02f0),t('('),text('dir/file'),t(')')],[t('End')]]),c=new T(bytes,{extensions:{8:'amcaf-1.50beta4'}}),logs=[];
  moduleValue(c.toModule({runtime:'shared'}),library)({print:v=>logs.push(v)}).tick(100);assert.deepStrictEqual(logs,['file']);
- assert.throws(()=>compiler.toModule({runtime:'minimal'}),/planned/);assert.throws(()=>compiler.toModule({runtime:'bad'}),/Runtime/);
+ assert.throws(()=>compiler.toModule({runtime:'bad'}),/Runtime/);
 });
 test('Shared runtime: artifacts are source-independent and never overwrite differing files or partial exports',()=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'AMOS shared artifacts '));try{
@@ -42,9 +42,9 @@ test('Linked modules: one runtime serves isolated entry and Run factories with t
   const extension = binary([[t('Print'), w(0x4e), [8, 0], w(0x02f0), t('('), text('dir/file'), t(')')], [t('Wait Key')]]);
   const compiler = new T(wait, { extensions: { 8: 'amcaf-1.50beta4' } });
   const targets = new Map([['__proto__', wait], ['<next>', extension]]);
-  for (const runtime of ['full', 'shared']) {
+  for (const runtime of ['full', 'shared', 'minimal']) {
     const source = compiler.toLinkedModule(targets, { runtime, optimize: true, debug: false });
-    assert.strictEqual((source.match(/function createProgram\(/g) || []).length, runtime === 'full' ? 1 : 0);
+    assert.strictEqual((source.match(/function createProgram\(/g) || []).length, runtime === 'shared' ? 0 : 1);
     assert(!source.includes('state.location = {"line":'));
     const { create, linked } = moduleValue(source, runtime === 'shared' ? moduleValue(T.runtimeSource()) : null);
     assert(Object.hasOwn(linked, '__proto__'));
